@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="64" height="64" role="img" aria-label="sci-brain logo">
+  <!-- Frontal cortex: warm vermilion-amber bulk mass with two outer scallops -->
+  <path fill="#e35b2b" d="
+    M 45.2 17
+    C 45.2 13.8, 42.8 12.3, 39.6 12.8
+    C 29.2 14.4, 21.4 20.4, 18.4 28.8
+    C 11.8 32.4, 8.8 39.8, 10.1 47.8
+    C 11.3 55.2, 17.4 59.6, 25.8 59.6
+    L 35.0 59.6
+    C 39.6 59.6, 42.4 56.6, 43.8 50.8
+    C 40.6 47.2, 40.8 42.8, 45.2 39.0
+    Z"/>
+
+  <!-- Parietal-occipital dome: royal indigo bulk mass framing the upper-right spark -->
+  <path fill="#235391" d="
+    M 51.2 17
+    C 51.2 13.8, 53.6 12.3, 56.8 12.8
+    C 67.6 14.4, 76.4 21.0, 79.8 30.4
+    C 85.4 34.8, 87.4 42.8, 85.4 50.4
+    C 83.4 57.4, 77.4 60.6, 70.4 59.8
+    C 64.4 59.0, 59.4 54.8, 55.6 49.8
+    C 54.0 47.6, 52.8 46.2, 51.2 45.2
+    C 54.2 42.2, 51.2 37.6, 51.2 17
+    Z"/>
+
+  <!-- Temporal lobe: rich violet-plum bulk mass tucked beneath the Sylvian fissure -->
+  <path fill="#6d4ca6" d="
+    M 48.2 51.6
+    C 52.4 54.4, 56.6 58.6, 60.2 63.0
+    C 62.5 65.8, 61.5 70.0, 57.5 71.4
+    C 46.2 75.4, 31.4 74.6, 24.4 69.6
+    C 21.7 67.7, 22.7 65.2, 26.8 65.2
+    L 36.2 65.2
+    C 42.6 65.2, 46.4 60.6, 48.2 51.6
+    Z"/>
+
+  <!-- Cerebellum and stem: deep teal bulk mass anchoring the lower-right silhouette -->
+  <path fill="#118a7e" d="
+    M 66.2 64.4
+    C 71.2 65.5, 76.8 65.3, 80.5 64.3
+    C 82.8 63.7, 84.2 65.3, 83.5 68.0
+    C 81.8 74.2, 76.5 78.4, 69.8 79.7
+    L 67.5 84.4
+    C 66.4 86.6, 62.8 86.4, 62.0 84.0
+    L 60.5 78.2
+    C 65.8 75.4, 67.9 69.8, 66.2 64.4
+    Z"/>
+</svg>

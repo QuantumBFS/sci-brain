@@ -16,222 +16,50 @@ Shared writing files are bundled in `how-to-write-ideas-report/references/`.
 
 Before running the examples, set `DOWNLOAD_REF_DIR` to the absolute directory of `how-to-download-ref`. Quote these variables as shown.
 
+# Create Advisor
 
-## Advisor Profile Generation
+Synthesize or update a named advisor profile (`advisors/<slug>/profile.md`) capturing how a real researcher thinks — cognitive habits, attention triggers, reasoning leaps, conversation steering, and blind spots — so `brainstorm-ideas` can launch them as an authentic specialist subagent.
 
-Onboard a contributor and create a named advisor profile. The profile captures how a real person thinks — their cognitive style, attention patterns, reasoning strengths, and conversation dynamics — so the brainstorm-ideas skill can launch them as a subagent collaborator rather than a thin inline persona.
+## Modes
 
-## Choose the mode
+- **Create advisor:** run Steps 1 to 4.
+- **Update advisor from new dialogs:** read existing `advisors/<slug>/profile.md`, preserve Background (updating `Publication Sources` if supplied), and run Steps 2 to 4 on new sources while keeping unanalyzed topic sections intact.
+- **Import Markdown dialogs:** collect Step 1 background for new advisors, then pass the Markdown paths through Step 2.
+- **Pattern analysis only:** ask which existing `docs/dialog/analysis/<run-slug>/` workspace and topic (or `all`) to analyze, run `### Conversation Pattern Extraction`, and stop after writing `thinking-pattern.md` and `master-thinking.md`.
 
-- **Create an advisor:** start at Step 1 and run the complete workflow.
-- **Update an advisor from new conversations:** read the existing `advisors/<slug>/profile.md`, preserve its background, then start at Step 2 with the new JSONL or Markdown sources.
-- **Import Markdown dialogs:** ask for the file paths and target advisor, then use the Markdown path in Step 2. For a new advisor, collect the Step 1 background first.
-- **Analyze thinking patterns only:** run Conversation Pattern Extraction and stop after writing `thinking-pattern.md` and `master-thinking.md`; do not synthesize an advisor profile unless the user asks.
+## Step 1: Personal profile and advisor KB
 
-### Step 1 — Personal Profile
+Collect the contributor's background via **(a)** self-description, **(b)** Zotero (`skills/know-me-better/SKILL.md`), or **(c)** Google Scholar (`know-me-better`), extracting: **Name**, **Field and subfields**, **Key research themes**, **Technical skills**, **Notable contributions**, and optional **Publication sources** (homepage, Scholar, ORCID, DBLP, arXiv).
 
-Ask the contributor to provide their academic/professional background:
+Each advisor's private literature cache lives at `advisors/<slug>/.knowledge/` (`$KB/references.bib`, `INDEX.md`, `NOTES.md`, `.raw/`, `.figures/`, rendered `.md` papers). Whenever invoking `know-me-better` or `how-to-download-ref` for an advisor, resolve `KB=$(python3 "$DOWNLOAD_REF_DIR/helpers/resolve_kb.py" --advisor <slug>)` and pass `--kb "$KB"`.
 
-- **(a)** Tell me yourself (field, experience, what you've worked on)
-- **(b)** Zotero library — follow the `know-me-better` skill instructions (`skills/know-me-better/SKILL.md`) to index publications
-- **(c)** Google Scholar profile — follow the `know-me-better` skill instructions to index publications
+## Step 2: Export, classify, and extract patterns
 
-From the response, extract:
-- **Name** (ask if not provided)
-- **Field and subfields**
-- **Key research themes**
-- **Technical skills**
-- **Notable contributions**
-- **Publication sources** if available (homepage, Google Scholar, ORCID, DBLP, arXiv author page)
-- **Voice preference** if available (spoken language, accent, or preferred `edge-tts` voice)
-
-Hold this information for Step 4.
-
-**Advisor KB.** Each advisor gets a private knowledge base at `advisors/<slug>/.knowledge/` (shape identical to the project KB: `INDEX.md`, `NOTES.md`, `.raw/`, `.figures/`, rendered `<id>_<slug>.md` files). The advisor's BibTeX namespace lives at `advisors/<slug>/.knowledge/references.bib` (i.e. `$KB/references.bib` for the resolved advisor KB). When `know-me-better` or `how-to-download-ref` is invoked from this skill, resolve the advisor KB path via `python3 "$DOWNLOAD_REF_DIR/helpers/resolve_kb.py" --advisor <slug>` and pass it as `--kb "$KB"` so writes land in the advisor KB rather than the project KB. (Users who set `$SCIBRAIN_KB_DIRNAME` get the right directory name automatically.)
-
-### Step 2 — Conversation Analysis
-
-**Step 2a — export, then analyze.** If the contributor already has classified
-dialog JSON, use it directly. Otherwise invoke `dump-chat-history` to select
-harnesses and the start date first, passing through any choices already given.
-It supports local harness histories and supplied Markdown/JSON exports. Request
-an analysis handoff; a PDF is optional and should not be generated solely for
-advisor synthesis.
-
-Then read `skills/how-to-analyze-dialog/SKILL.md` and follow Phases 1–4: load the
-export, classify sessions by topic, let the contributor select topics for deep
-analysis, and persist the enriched JSON reports in the analysis workspace.
-The raw transcript remains separate and unchanged. Retain assistant context for
-trigger→reaction analysis and flag sessions that lack it.
-
-**Step 2b — pattern extraction (per topic).** For each selected topic, follow Conversation Pattern Extraction below. Skip its source/topic prompt because Step 2 already established both. The contributor participates in the logic-jump confirmation gate; do not skip or rush it.
-
-After pattern extraction finishes for all selected topics, note which topics had enough data to produce patterns (2+ patterns = sufficient).
+1. **Export and 6-dimension classification.** Reuse existing classified dialog JSON when provided. Otherwise invoke `dump-chat-history` (requesting an analysis handoff without generating a PDF solely for advisor synthesis), then follow `skills/how-to-analyze-dialog/SKILL.md` Phases 1 to 4: load the export, classify sessions by topic, let the contributor choose topics for deep analysis (human gate before parallel fan-out), and persist the enriched JSON reports in `docs/dialog/analysis/<run-slug>/`. Keep raw exports untouched and retain assistant turns for trigger -> reaction pairing.
+2. **Per-topic pattern extraction.** Run Conversation Pattern Extraction below for each selected topic (2+ recurring patterns = sufficient data to synthesize a topic section).
 
 ### Conversation Pattern Extraction
 
-This workflow consumes the tagged JSON reports produced by `how-to-analyze-dialog` (including parsed Markdown imports) and writes two intermediate artifacts: recurring trigger→reaction patterns and user-confirmed logic jumps.
+Consumes tagged session JSON in `docs/dialog/analysis/<run-slug>/<topic>/` (skipping `topics.md` and `summary.md`) and emits `thinking-pattern.md` and `master-thinking.md`:
 
-#### 1. Scan
+1. **Cluster recurring trigger -> reaction patterns.** Pair each user turn with the preceding assistant turn, error, or prompt (warning explicitly if pre-classified JSON lacks assistant context) and its 6 tags (`bloom`, `depth`, `probe`, `presup`, `discourse`, `mechanism`). Cluster turns across sessions when at least 3 of 4 core dimensions match (`bloom`, top-level `depth`, `discourse`, `mechanism`), keeping only patterns seen in `>= 2` sessions. Name each with a verb phrase and record `Trigger`, `Reaction`, `Tag profile`, `Frequency`, and concrete `Examples`.
+2. **Detect and confirm logic jumps one by one (human gate — never batch or guess).** A logic jump introduces an uninvited assumption/evidence probe, cross-domain analogy, sudden escalation to `analyze`/`evaluate`/`create`, or hidden architectural constraint. Curate the **5 to 12 highest-signal jumps** per topic (discarding routine scope tweaks). Present **one candidate at a time**: brief the session on its first jump, show preceding assistant context + full user message + why the leap is non-obvious, and offer 3 distinct causal-chain hypotheses (`observation A + observation B => root cause => move`) plus `Skip` and free-text write-in. Only the contributor knows why they made the leap.
+3. **Write artifacts** to `docs/dialog/<source>/<topic>/` (leaving session JSON intact for Step 3 `presup` counts):
+   - `thinking-pattern.md` — pattern inventory, examples, and tag distributions.
+   - `master-thinking.md` — confirmed logic jumps, causal chains, and self-interview notes.
 
-For standalone analysis, ask for the existing analysis workspace and a topic folder or `all`. Read report JSON files under `docs/dialog/analysis/<run-slug>/<topic>/`; skip `topics.md`, `summary.md`, and other non-report files.
+## Step 3: Synthesize thinking-style portrait
 
-For every turn, load the user message, preceding assistant response, turn index, classification note, and all six tags (`bloom`, `depth`, `probe`, `presup`, `discourse`, `mechanism`). Treat classifier notes as evidence when a tag's intent is not obvious.
+For each topic with `>= 2` patterns, write five subsections, each pairing a concise synthesis paragraph with grounded behavioral directives (`**As this advisor:** <authentic behavior>` + `**Evidence:** <pattern or jump>`, **5 to 15 directives per topic**; warn if `< 5`):
 
-#### 2. Extract recurring patterns
+- **Cognitive Style** (from `bloom` + `depth` distributions)
+- **Attention Patterns** (from high-frequency trigger -> reaction clusters)
+- **Reasoning Strengths** (from confirmed logic-jump causal chains)
+- **Conversation Dynamics** (from `discourse` + `mechanism` distributions)
+- **Potential Blind Spots** (from rare/absent tags plus any non-sound `presup` tag recurring `>= 3` times across session JSON; write authentic role-play directives that stay honest about inference vs proof when challenged)
 
-A pattern is a **trigger signature → reaction pattern** pair. Triggers include starting questions and assistant outputs, choices, errors, or results that provoke the next user turn. Reactions combine the six-dimensional tag profile, action taken, and a natural-language summary.
+Write directives as how the advisor *behaves* ("Challenge naming drift immediately"), never as generic coaching to a user.
 
-Cluster turns across sessions when at least 3 of these 4 discriminating dimensions match: `bloom`, depth level (ignore the subcategory), `discourse`, and `mechanism`. Record only patterns appearing in at least two sessions. Name each with a descriptive verb phrase and include:
+## Step 4: Write `profile.md` and update `advisors/index.md`
 
-```markdown
-### Pattern: <name>
-**Trigger:** <what provokes it>
-**Reaction:** <what the user does>
-**Tag profile:** `bloom:X` `depth:Y/Z` `discourse:X` `mechanism:X`
-**Frequency:** N occurrences across M sessions
-**Examples:** <session/turn, user message, and one-line outcome>
-```
-
-#### 3. Detect and confirm logic jumps
-
-A logic jump is not a direct response to the preceding assistant message: it introduces a new angle, catches a hidden gap, or connects distant concepts. Candidate signals include an uninvited assumption/evidence probe, exploration/debugging without an error prompt, a sudden jump to analyze/evaluate/create, a new constraint, or an unusually cross-domain starting question.
-
-Curate only the 5–12 most valuable candidates relative to the topic: those that improved the outcome, expose a transferable insight, or reveal genuinely non-obvious reasoning. Discard routine scope corrections and obvious next steps.
-
-Present one candidate at a time. On the first candidate from a session, summarize that session. Then show the preceding assistant context, the user's full message, why it is surprising, and three substantively different hypotheses plus Skip and a write-in option. Express hypotheses as causality chains using `+` for combined observations and `=>` for inference, for example:
-
-```text
-fixed a bug + responsibilities are tangled => root cause is architectural => separate them
-```
-
-Record the selected chain or the user's own explanation. Never batch the confirmation gate.
-
-#### 4. Write analysis artifacts
-
-Write to `docs/dialog/<source>/<topic>/` (or `<source>/all/`):
-
-- `thinking-pattern.md` — source/topic, sessions analyzed, pattern count, patterns grouped by category, examples, and distribution summary.
-- `master-thinking.md` — each confirmed jump's context, user question, confirmed causal chain, and a self-interview prompt asking what connected the context to the question.
-
-Do not delete or move the underlying session JSON. Step 3 reads its `presup` tags directly for blind-spot analysis.
-
-### Step 3 — Synthesize Portrait
-
-For each topic with sufficient data, generate the thinking style sections of the profile.
-
-**For each topic section, produce these 5 subsections:**
-
-#### Cognitive Style
-What bloom levels dominate? How quickly does depth escalate?
-- **Derived from:** bloom + depth distributions across patterns
-
-#### Attention Patterns
-What does this person notice and react to?
-- **Derived from:** high-frequency trigger-reaction patterns
-
-#### Reasoning Strengths
-Where does this person's thinking shine?
-- **Derived from:** logic jumps (causality chains reveal reasoning style)
-
-#### Conversation Dynamics
-How does this person steer conversations?
-- **Derived from:** discourse + mechanism distributions across patterns
-
-#### Potential Blind Spots
-What does this person *not* do? Frame constructively — these are tendencies, not flaws.
-- **Derived from:** absent or rare tags across patterns, plus per-turn `presup` tags from the how-to-analyze-dialog JSON files
-
-For presup-derived blind spots: read the per-turn `presup` tags directly from the session JSON files in `docs/dialog/analysis/<run-slug>/<topic>/`. Count non-sound presuppositions. If a specific presup issue appears 3+ times across sessions, generate a directive about it.
-
-**Directive rules:**
-
-Each subsection contains a narrative paragraph followed by directives:
-
-```markdown
-**As this advisor:** <how to behave when role-playing this person>
-**Evidence:** <pattern or jump reference>
-```
-
-- **5–15 directives per topic section.** Fewer than 5 = data too thin (warn contributor).
-- Every directive must be grounded in at least one pattern or logic jump. No speculative directives.
-- Directives describe how the advisor **would behave**, not what a mentor should do:
-  - Good: "As this advisor, challenge naming inconsistencies immediately."
-  - Bad: "Be precise with terminology around this user."
-- Blind spot directives describe tendencies authentically:
-  - Good: "As this advisor, you tend to follow reasoning chains without pausing for empirical evidence. Role-play this authentically — but if asked for evidence, be honest about what you're inferring vs. what's established."
-
-### Step 4 — Output
-
-**Compute the advisor slug:** lowercase, hyphenated name (e.g., `jin-guo-liu`).
-
-**Write the profile** to `advisors/<slug>/profile.md`:
-
-```markdown
-# <Full Name>
-
-## Background
-
-- **Field:** <field and subfields>
-- **Key themes:** <research themes>
-- **Technical skills:** <skills>
-- **Notable contributions:** <contributions>
-- **Generated:** <date>
-
-## Publication Sources
-
-- **Homepage:** <url or omit section if unknown>
-- **Scholar/ORCID/DBLP/arXiv:** <url list or omit section if unknown>
-
-## Voice
-
-- **Language:** <language or omit section if unknown>
-- **edge-tts:** <voice id or omit section if unknown>
-
-## Thinking Style: <topic>
-
-### Cognitive Style
-<narrative>
-**As this advisor:** <directive>
-**Evidence:** <reference>
-
-### Attention Patterns
-...
-
-### Reasoning Strengths
-...
-
-### Conversation Dynamics
-...
-
-### Potential Blind Spots
-...
-```
-
-**Update the advisor index** at `advisors/index.md` — add or update a row for this contributor:
-
-```markdown
-| <Name> | <Field> | <Top 2-3 strengths> | <topic1, topic2, ...> |
-```
-
-If `advisors/index.md` does not exist, create it with header:
-```markdown
-# Advisor Library
-
-| Name | Field | Strengths | Topics |
-|------|-------|-----------|--------|
-```
-
-**Present to contributor for review** after writing:
-> Your advisor profile is ready at `advisors/<slug>/profile.md`. Please review it — you can edit anything before it's shared. The raw conversation data stays in `docs/dialog/` (gitignored) and is never included in the profile.
-
-### Updating an Existing Profile
-
-When run on a contributor who already has a profile:
-
-1. Read the existing profile
-2. Preserve the Background section (unless the contributor provides updated info)
-3. Replace or add topic sections based on new pattern-extraction output
-4. Keep existing topic sections that weren't re-analyzed
-5. Update the index row
-6. Preserve or refresh `Publication Sources` and `Voice` if the contributor provided new information
+Compute `<slug>` as lowercase hyphenated name (`jin-guo-liu`), write `advisors/<slug>/profile.md` with `## Background`, optional `## Publication Sources`, and `## Thinking Style: <topic>` sections, and add or update the contributor's row (`| Name | Field | Top 2-3 strengths | topics |`) in `advisors/index.md` (creating the `# Advisor Library` table if absent). Never embed verbatim raw conversation transcripts or private project excerpts in shareable `advisors/<slug>/profile.md` files; abstract examples into behavioral patterns. Ask the contributor to review `advisors/<slug>/profile.md` before sharing, noting that `docs/dialog/` stays gitignored and private unless they separately choose to publish it.

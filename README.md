@@ -1,4 +1,4 @@
-# sci-brain
+# ![sci-brain](assets/logo.svg) sci-brain
 
 Research skills for [Claude Code](https://claude.ai/claude-code), [Codex](https://github.com/openai/codex), [OpenCode](https://github.com/opencode-ai/opencode), and [pi](https://github.com/earendil-works/pi). Give it a research topic — it surveys the literature into a citable knowledge base on your disk, brainstorms ideas with you, and writes the paper.
 
@@ -85,7 +85,8 @@ Everything lands in one folder inside your project:
 - **Advisor knowledge bases** — `advisors/<slug>/.knowledge/` — each advisor's private literature cache, same layout.
 - **History exports** — `docs/chat-history/<date>-<topic>/` — original text, provenance, and optional Typst/PDF; research analysis goes to `docs/dialog/analysis/<run-slug>/`.
 - **Conversation logs** — `docs/discussion/` — timestamped per session; the next session picks up where you left off.
-- **Ideas reports** — `articles/` in your current directory, with a matching `.bib` file.
+- **Ideas reports and manuscripts** — `articles/` in your current directory, with a matching `.bib` file.
+- **Autoresearch status report** — `docs/status_report.typ` and `docs/status_report.pdf` (cumulative living report updated each cycle; single-run logs stay in `.worktrees/attempt-NNN/LOG.md`).
 
 ## Want to Become an Advisor?
 

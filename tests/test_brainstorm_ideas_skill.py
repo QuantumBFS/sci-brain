@@ -10,7 +10,7 @@ def test_brainstorm_ideas_skill_requires_advisor_subagent_workflow():
         "launch a dedicated advisor subagent",
         "advisors/<slug>/.knowledge",
         "seed context loaded into the advisor subagent",
-        "edge-tts",
+        "Restrict the subagent strictly",
     ]
 
     for phrase in required_phrases:
@@ -23,6 +23,7 @@ def test_brainstorm_ideas_skill_drops_old_advisor_cache_terms():
         "10 representative publications",
         "advisor survey index",
         "publications.yml",
+        "edge-tts",
     ]
     for phrase in forbidden:
         assert phrase not in text, f"stale phrase still present: {phrase!r}"

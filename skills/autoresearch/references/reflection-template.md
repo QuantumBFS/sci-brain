@@ -1,145 +1,201 @@
-# Reflection report template
+# Campaign status report guide (`docs/status_report.typ`)
 
-One report per cycle: `docs/discussion/YYYY-MM-DD-HHMMSS-cycle-NN.md`
-(timestamp UTC, NN from `next_cycle`). Modeled on the code-distance ideas
-logs. Four sections — review the facts, diagnose the causes, check the
-open questions, plan the action. Required structure:
+One living campaign report: `docs/status_report.typ`, seeded from
+`../template.typ` on Cycle 1 (or on the first authorized cycle update of an
+existing pre-Typst campaign by reconstructing cumulative history from existing
+`report.json`, `research/ATTEMPTS.md`, `attempt-NNN` branches, and any legacy
+reflections without deleting legacy files), updated in place at the end of
+every cycle, and compiled to `docs/status_report.pdf`.
 
-    # Cycle NN reflection — attempts AAA–BBB
+## Single-run Markdown boundary and anti-duplication rules
 
-    ## Review — what we did
-    Facts only, no interpretation. Honest denominators, always: "K of N
-    attempts improved the primary metric; best <value> vs prior best
-    <value>." Per attempt, one line: kind (draft/improve/debug), parent,
-    metric, and a one-line causal claim. Close with the budget state:
-    attempts used / remaining this authorization, distance to the GOAL.md
-    bar, the actual cycle size and why it differed from
-    `recommended_cycle_size` (if it did), and any protocol overrides recorded
-    this cycle.
+- **Markdown holds single-run records only.** Each attempt writes its own
+  `.worktrees/attempt-NNN/LOG.md` (alongside `report.json`) per
+  `attempt-protocol.md`. `tidy_attempts.py` writes `research/ATTEMPTS.md` only
+  when packing branches during a campaign pause. Never write per-cycle Markdown
+  reflections, duplicate JSON prose copies, HTML reports, or a multi-page
+  all-attempts table inside the PDF.
+- **Keep cumulative history, highlight the latest cycle.** Across cycles, the
+  Typst report preserves the full scored trajectory, the active solver
+  architecture, every validation gate, confirmed root-cause lessons, and the
+  cumulative dead-end blacklist. At the start of each cycle update, clear
+  **every** prior-cycle highlight (`state: "new"` or `"updated"` on
+  `arch_module`, `state: "new-pass"` -> `"pass"` inside `campaign_plots(gates:
+  ...)`, `new-pass-badge` -> `pass-badge` and `new_rows: ()` on `gate_table`,
+  `new_attempts` in `campaign_plots` moving into `prior_attempts`, and
+  `is_new: true` -> `false` on `lesson_item` and `blacklist_item`), then badge
+  only what changed in the completed cycle (`NEW`, `UPDATED`, `NEW PASS`).
 
-    ## Lessons we learnt
-    The core of the reflection — what happened and why, down to root
-    cause. For the top improvement and for every
-    failed or flat branch, one lesson: a why-chain down to an actionable
-    root cause —
-    - **Observation** — what happened (score moved / didn't / crashed).
-    - **Root cause** — the mechanism. A score is a *result*, not a cause;
-      "it performed worse" or "the idea didn't work" is a restated
-      observation. Keep asking why until the answer names something you
-      could act on or test (a wrong assumption in the hypothesis, a
-      bottleneck the change didn't touch, a bug class, an insight that
-      doesn't transfer to this regime).
-    - **Evidence** — what supports that cause: validator `errors[]`,
-      per-instance results, LOG.md observations. Mark the cause
-      *confirmed* (evidence pins it) or *suspected* (best explanation;
-      say what would confirm it).
-    - **Implication** — what this changes for the search: blacklist
-      entry, revised assumption, debug target, or promoted direction.
-    Rank which single change mattered most — that ranking targets the
-    next batch's improvements.
-    Also record findings that are off-topic but maybe worth publishing,
-    or may lead to a significant result — an unexpected pattern in the
-    data, a surprising method behavior, a side result with standalone
-    value. One entry each, marked *off-goal* so they inform without
-    steering the next batch.
+## Required sections in `docs/status_report.typ`
 
-    ### Evidence carried forward
-    What the batch established, with numbers from validator reports and
-    LOG.md files. Failures are evidence: say what each rules out — keep a
-    running blacklist of dead approaches with reasons, so no later batch
-    retries them. Name the standing risk explicitly: dev-set score can
-    improve while holdout performance does not; note whether a budgeted
-    holdout adjudication was spent this cycle and what it said.
+### Unified opening (`report_opening`)
 
-    ### Literature check
-    Re-check the moves against `.knowledge/` and, when needed, fresh
-    search: has someone done this; is the emerging claim still novel; do
-    any Shelved insights now look relevant?
+Open with a plain title, one quiet metadata line (cycle, attempt range, date,
+runtime against `time_limit_seconds`, holdout `spent / budget`), and two concise
+prose paragraphs — no dashboard KPI grid and no separate motivation section:
 
-    ## TODO — worth checking
-    Mark, then check — the last section written before Next round. List
-    what this cycle surfaced that `.knowledge/` and INSIGHTS.md cannot
-    yet answer: an unexplained result, a suspected root cause that needs
-    prior art, a technique someone may already have published, a Shelved
-    insight that may have become relevant. One line per item — what to
-    check and why it matters to the gap. Then resolve the list now:
-    invoke the `survey` skill scoped to the items (or `how-to-download-ref` for
-    specific known IDs) into `<project>/.knowledge/`, distill anything
-    new into `research/INSIGHTS.md` under `## Candidate`, and record
-    under each item what the check found. An item too large to settle
-    this cycle is marked `remains open` and carried into the next
-    cycle's TODO. No open questions is stated explicitly ("nothing worth
-    checking this cycle" — rare after an honest lessons pass), never
-    silently omitted. Next round is written only after these checks, so
-    the ranked directions can build on what they surfaced.
+- **`The project.`** Three to four plain sentences covering the domain problem,
+  why standard baselines fail quantitatively (with numbers from baselines or
+  `research/CATALOG.md`), what single candidate the campaign builds, and the
+  `GOAL.md` acceptance bar on the sealed holdout. Refine only when framing
+  sharpens; never repeat this pitch below.
+- **`This round.`** Three to four sentences with honest denominators (`K of N
+  attempts improved the primary metric strictly beyond the pre-cycle best`,
+  actual `cycle_size` vs `recommended_cycle_size` when different, attempts used
+  and remaining in the current authorization, and any protocol overrides), the
+  single most consequential change or falsification this cycle, where the
+  campaign now stands (`best <value> vs pre-cycle <value> and baseline`, passing
+  gate count), and which localized gaps remain.
 
-    ## Next round
-    Think hard before recommending: compare the goal gap, root-cause
-    diagnoses and their confidence, per-instance evidence, cumulative
-    blacklist, relevant insights/catalog entries, literature check, TODO
-    check findings, and attempt cost. Generate 4–6 materially distinct candidates, reject those
-    already tried or contradicted by evidence, then rank the best **2–4
-    promising directions** by expected gap closure × distinctness (with cost
-    as a constraint). Do not pad the list with cosmetic variants.
+### 1. Technical architecture (`arch_module` two-column grid)
 
-    For every ranked direction include:
-    - **Hypothesis and mechanism** — falsifiable, against the current gap.
-    - **Why promising** — 2–3 sentences justifying the intuition and the
-      value. First the intuition: what makes this mechanism likely to work
-      here, named from a specific lesson, root cause, validator number, or
-      prior-art result (not "worth trying"). Then the value: what it buys
-      if it works — roughly how much of the gap it closes, or what
-      competing explanation it kills.
-    - **Novelty / relation to attempts** — why it is not a repeat and what it
-      borrows or rejects from prior work.
-    - **First discriminating attempt** — the cheapest attempt that separates
-      this explanation from alternatives.
-    - **Decision signal** — what result would strengthen it, kill it, or force
-      a pivot.
+Explain how the current best candidate works using two columns of
+`arch_module(title, state: ...)` blocks and explicit Typst equations where math
+carries the mechanism. Pass `state: "new"` for modules introduced this cycle,
+`state: "updated"` for modules modified this cycle, and `state: none` for
+unchanged modules carried forward from earlier cycles.
 
-    End with **Recommendation:** name the top direction and explain why it
-    outranks the alternatives now. A well-supported wind-down/pivot is a valid
-    recommendation. If proposing to promote Shelved insights or distill new
-    ones, list them here for user confirmation at the gate.
+### 2. Campaign trajectory, `cetz-plot` figure, scorecard, and lessons
+
+Start directly with the plot and table — do not repeat the yield prose already
+given in `This round.`:
+
+- **Two-panel `cetz-plot` figure (`campaign_plots`).** Move earlier cycles'
+  comparable scored `(attempt_id, primary_score)` pairs into `prior_attempts`
+  (rendered in muted slate) and put this cycle's scored attempts in
+  `new_attempts` (highlighted in blue against the `bar` line). If the primary
+  metric definition, dataset, or normalization changed mid-campaign, start the
+  plotted trajectory at the new comparable boundary and note the pre-change
+  history in the caption rather than mixing incompatible units. Use
+  `y_mode: "linear"` whenever scores or thresholds can be zero or negative. In
+  the right panel (`gates`), pass each quantitative gate's normalized demand
+  ratio (`value / target` for lower-is-better gates, or `target / value` — or
+  `value`, `target`, `direction: "max"` — for higher-is-better gates, so `<= 1.0`
+  always means passing; keep pure Boolean or zero-denominator guards in
+  `gate_table` or pass an explicit normalized ratio), explicit `state` (`"pass"`,
+  `"new-pass"`, or `"gap"`), optional `baseline_ratio` diamond, and short
+  `value_label`. Include the one-line score formula in the figure caption when
+  primary score aggregates multiple terms.
+- **Validation gate scorecard (`gate_table`).** One row per acceptance or guard
+  gate, listing the bar, current best value, baseline or prior value, and
+  `pass-badge`, `new-pass-badge`, or `fail-badge`. Put indices of gates newly
+  passed this cycle in `new_rows` so those rows receive accent tinting. Keep
+  `gate_table` directly in page flow so long scorecards paginate with repeated
+  headers.
+- **Cumulative root-cause lessons (`lesson_item`).** For the top improvement and
+  for every failed or flat branch this cycle, add a `lesson_item(..., is_new:
+  true, confidence: "confirmed" | "suspected")` tracing a why-chain down to an
+  actionable root cause:
+  - *Observation.* What moved, stayed flat, or crashed, with numbers.
+  - *Root cause.* The mechanism. A score is a result, not a cause; keep asking
+    why until the answer names a concrete assumption, untouched bottleneck, bug
+    class, or regime mismatch you can act on.
+  - *Evidence.* Validator `errors[]`, per-instance metrics, and single-run
+    `LOG.md` measurements supporting the diagnosis.
+  - *Implication.* Blacklist entry, revised assumption, frozen module, or
+    insight promotion.
+  Keep prior confirmed lessons concise (`is_new: false`) so cumulative learning
+  survives across cycles; for any `"suspected"` diagnosis, state what measurement
+  or attempt would confirm it. Record unexpected side results worth standalone
+  attention with `off_goal: true` so they are preserved without steering the
+  next batch.
+- **Cumulative dead-end blacklist (`blacklist_item`).** Keep a running list of
+  falsified approaches with one-line reasons and attempt citations so later
+  cycles never retry them. Mark entries added this cycle with `is_new: true`.
+  Note the standing dev-vs-holdout overfitting risk and whether a budgeted
+  holdout adjudication was spent this cycle (aggregate metrics only; private
+  labels never enter the report).
+
+## TODO and literature checks (complete before ranking next round)
+
+Before updating Section 3, list what this cycle surfaced that `.knowledge/` and
+`research/INSIGHTS.md` cannot yet answer: an unexplained residual, a suspected
+root cause needing prior art, a method someone may already have published, or a
+`Shelved` insight that now fits the bottleneck. Resolve those checks now:
+
+1. Invoke the `survey` skill scoped to those questions (or `how-to-download-ref`
+   for specific known arXiv IDs or DOIs) into `<project>/.knowledge/`.
+2. Distill new findings into `research/INSIGHTS.md` under `## Candidate` per
+   `insights-template.md`.
+3. Record in the `TODO and literature checks` paragraph of Section 2 what the
+   check found, or mark an item `remains open` (carrying unresolved `remains
+   open` items forward into the next cycle until settled). State explicitly when
+   nothing required a fresh check.
+
+Only after completing these `TODO` checks, write Section 3.
+
+## Closing remaining gaps and ranked next-round directions (`gap_card`)
+
+Compare the distance to `GOAL.md`, root-cause diagnoses and confidence,
+per-instance evidence, the cumulative blacklist, `INSIGHTS.md` and `CATALOG.md`,
+and the `TODO` check findings. Generate 4 to 6 materially distinct candidates,
+discard any already tried, contradicted by evidence, or trivial parameter
+tweaks, and rank the best **2 to 4** directions by expected gap closure times
+distinctness (with runtime cost as a constraint). Render them in `gap_card`
+blocks (`recommended: true` on rank 1).
+
+For every ranked direction include:
+
+- **Hypothesis and mechanism** — falsifiable, stated against the localized gap.
+- **Why promising** — 2 to 3 sentences justifying the intuition and the value.
+  First state the intuition from a specific lesson, root cause, validator
+  number, or cited paper; then state the value in how much of the gap it closes
+  or which competing explanation it rules out.
+- **Relation to prior attempts and art** — why it is not a repeat and what it
+  borrows or rejects from prior work.
+- **First discriminating attempt** — the cheapest attempt that separates this
+  mechanism from alternatives.
+- **Decision signal** — what validator outcome confirms it, kills it, or forces
+  a pivot.
+
+Close Section 3 with **Recommendation** (why the top direction outranks the
+alternatives now, including an honest wind-down or pivot when appropriate), any
+`Candidate` or `Shelved` insight promotions awaiting user confirmation, and the
+path to holdout adjudication. When citing papers in prose, copy
+`.knowledge/references.bib` to `docs/references.bib` and call
+`#bibliography("references.bib", ...)` (do not widen `--root` across sealed
+holdout directories).
 
 ## Report style
 
-Write like a lab notebook, not a press release. The report is read by the
-next planning pass and by the user deciding where to spend attempts, so
-every sentence must hand them a fact, a number, or a decision.
+Write like a lab notebook, not a press release. Every sentence must hand the
+reader or next planning pass a fact, a number, or a decision.
 
-- Numbers over adjectives. Never "improved significantly"; write the
-  measured delta. A claim with no number and no citation is cut or marked
-  *suspected*.
-- Plain words, active voice. "We varied chi", not "chi was varied"; "use",
-  not "leverage"; no "delve", "showcase", "landscape", "pivotal",
-  "crucial".
-- One idea per sentence. If a sentence needs a second read, split it.
-- Have opinions. Say which result surprised you and which number you
-  distrust, and why. A neutral list of pros and cons hides the diagnosis.
-- Cut filler and stacked hedges. "It is important to note that" says
-  nothing; "could potentially possibly" collapses to "may".
-- Specific beats generic. A sentence that could appear unchanged in
-  another project's report says nothing about this one; delete it.
+- Numbers over adjectives. Replace "improved significantly" with the measured
+  factor or delta. Mark any unmeasured claim *suspected* or cut it.
+- Plain words, active voice. Write "we varied chi", not "chi was varied"; avoid
+  AI filler ("delve", "showcase", "landscape", "pivotal", "crucial", "leverage").
+- One idea per sentence. Split dense clauses.
+- Have opinions. Name which result surprised you and which number you distrust,
+  and why.
+- Specific beats generic. Cut any sentence that could appear unchanged in
+  another project's status report.
 
-## HTML report (after the markdown)
+## Compile and verify
 
-The markdown above is canonical. After writing it, emit a structured copy
-as `docs/discussion/cycle-NN.json` (fields in `report-schema.md` — no
-timestamp prefix, NN zero-padded to 2) and render it:
+Compile `docs/status_report.typ` atomically via a temporary PDF before updating
+`docs/status_report.pdf`, and verify both a zero exit code and a warning-free
+log (unresolved citations or missing fonts emit warnings despite exit 0; avoid
+`status` as a variable name because it is read-only in `zsh`):
 
-    python3 <skill-dir>/helpers/report.py --cycle NN --dir docs/discussion/
+```sh
+LOG=$(mktemp)
+TMP_PDF=$(mktemp "${TMPDIR:-/tmp}/status-report.XXXXXX.pdf")
+typst compile docs/status_report.typ "$TMP_PDF" >"$LOG" 2>&1; build_rc=$?
+cat "$LOG"
+grep -Eiq 'unresolved|warning' "$LOG" && build_rc=1
+rm -f "$LOG"
+if [ "$build_rc" -eq 0 ]; then
+  mv "$TMP_PDF" docs/status_report.pdf && echo clean
+else
+  rm -f "$TMP_PDF"
+fi
+```
 
-This writes `cycle-NN.html` (one raw primary-score point per scored attempt in
-this cycle, with no cumulative headline KPIs; reference lines show the current
-best and, when defined, the target; an optional `score_formula` note sits above
-the plot) and regenerates `index.html` (the
-cross-cycle trajectory). Then refresh the complete attempt inventory:
-
-    python3 <skill-dir>/helpers/gen_campaign.py --dir docs/discussion/
-
-This writes `campaign.html`, linked from `index.html`. Use `--extra <path>`
-only for a project-owned JSON array of attempts that are not represented in
-any cycle JSON. If either helper exits nonzero, fix the named field and re-run;
-if it still fails, record the error in the reflection md and continue. HTML
-generation must never block a cycle.
+On headless machines without system fonts, pass `--ignore-system-fonts --input
+heading-font="Libertinus Serif"`. If compilation fails, fix the Typst error and
+retry once; if `typst` is absent or preview packages cannot be fetched offline,
+remove or explicitly note any stale prior-cycle `docs/status_report.pdf`, record
+the reason in a comment at the top of `docs/status_report.typ`, and tell the
+user at the soft gate that `docs/status_report.typ` is current while PDF build
+was skipped; PDF compilation must never block a cycle.

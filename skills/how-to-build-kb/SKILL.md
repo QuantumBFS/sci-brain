@@ -16,83 +16,52 @@ Shared writing files are bundled in `how-to-write-ideas-report/references/`.
 
 Before running the examples, set `DOWNLOAD_REF_DIR` to the absolute directory of `how-to-download-ref`. Quote these variables as shown.
 
-
 # Build a knowledge base from picked papers
 
-Non-interactive. The caller has already chosen the papers; this skill verifies them, writes the KB, and returns.
+Non-interactive. Takes caller-selected papers (titles, any known DOIs/arXiv IDs, one-line notes, sub-themes) from `survey`, `know-me-better`, or `autoresearch`, verifies metadata against authoritative sources (**never invent BibTeX from memory**), and updates the target KB.
 
-**Input.** A list of papers (title, plus DOI / arXiv ID when known, plus a one-line description and sub-theme) and a target KB. Callers: `survey` Step 3 picks, `know-me-better` collections, `autoresearch` db stage. Generate the BibTeX for exactly these papers. **Never generate BibTeX from memory** — always verify against an authoritative source.
-
-**KB resolution.** The target KB is the project KB by default — `<project>/.knowledge/` unless the user overrides the directory name via `$SCIBRAIN_KB_DIRNAME`:
+## 1. Resolve target KB
 
 ```sh
 KB=$(python3 "$DOWNLOAD_REF_DIR/helpers/resolve_kb.py")
+# Advisor override: KB=$(python3 "$DOWNLOAD_REF_DIR/helpers/resolve_kb.py" --advisor <slug>)
+[ -n "$KB" ] || exit 1  # ask the user for an explicit project path before touching disk
+mkdir -p "$KB/.raw/arxiv" "$KB/.raw/doi"
 ```
 
-If `KB` is empty (resolve_kb printed `unresolvable from ...`), ask the user in chat for an explicit path. When the caller names an advisor, override via `KB=$(python3 "$DOWNLOAD_REF_DIR/helpers/resolve_kb.py" --advisor <slug>)` so the path follows `$SCIBRAIN_KB_DIRNAME` too.
+When extending an existing KB, skip papers already matched in `$KB/references.bib` (by DOI, arXiv ID, or exact normalized title) or by `kb_identity.py`.
 
-Ensure `$KB/.raw/arxiv/` and `$KB/.raw/doi/` exist (`mkdir -p`).
+## 2. Verify and cache metadata in `.raw/`, then render abstracts
 
-**Pre-sort the input.** Split papers into:
+Split picked papers into **ID-known** (DOI or arXiv ID present) and **ID-unknown**:
 
-- **ID-known papers** — DOI or arXiv ID was supplied
-- **ID-unknown papers** — neither was found
+- **ID-known batch lookup:** allocate `REF_MANIFEST=$(mktemp "${TMPDIR:-/tmp}/sci-brain-refs.XXXXXX")`, write `{"arxiv": [...], "doi": [...]}` (using an arXiv MCP `export_papers(..., format="bibtex", include_abstract=True)` fast path first when available and removing exported IDs from the pending batch after checking `kb_identity.py`), and run:
+  ```sh
+  python3 "$DOWNLOAD_REF_DIR/helpers/fetch_metadata.py" --kb "$KB" --manifest "$REF_MANIFEST"
+  rm -f "$REF_MANIFEST"
+  ```
+- **ID-unknown title lookup:** resolve via Semantic Scholar, CrossRef, scholarly MCP, or publisher page, check `kb_identity.py` to prevent duplicate namespaces, and save `$KB/.raw/{arxiv,doi}/<id>.json` in the same schema as `fetch_metadata.py`.
 
-**arxiv MCP fast path.** If an arxiv MCP with `export_papers` is configured, batch-export papers with arXiv IDs via `export_papers(arxiv_ids, format="bibtex", include_abstract=True)` and remove them from the lists below.
-
-**Lookup path A — ID-known papers (batch lookup).**
-
-Create a manifest `{"arxiv": [...], "doi": [...]}` and run:
-
-```sh
-python3 "$DOWNLOAD_REF_DIR/helpers/fetch_metadata.py" --kb "$KB" --manifest "$TMP"
-```
-
-This checks DOI/arXiv identities across tracked entries and cached metadata,
-skips existing papers, batches S2 lookups, and falls back to Crossref for missing
-DOIs. Do not bypass this check by writing a second namespace manually. For
-MCP/title-based results, check both external identifiers with `kb_identity.py`
-before saving metadata. After acquisition, render new entries:
+After both branches write `.raw/` metadata, render abstract-backed Markdown records for new entries:
 
 ```sh
 python3 "$DOWNLOAD_REF_DIR/helpers/render.py" --kb "$KB" --only-missing
 ```
 
-**Lookup path B — ID-unknown papers (title-based lookup).**
+## 3. Append BibTeX, regenerate `INDEX.md`, and update `NOTES.md`
 
-For each paper, pick the single most effective method (Semantic Scholar title match, CrossRef, MCP servers, fetching the publisher page). On success, write the result to `$KB/.raw/{arxiv,doi}/<id>.json` in the same shape as lookup path A.
-
-**Finalize — bib + INDEX.**
-
-After both lookup paths complete, for each new ref:
+Auto-accept proposed keys at KB scale (`append_bibtex.py` deduplicates against `--bib` automatically), rebuild `INDEX.md`, and write or extend `$KB/NOTES.md` (preserving existing human notes):
 
 ```sh
-# Get the auto-proposed key from the JSON.
 KEY=$(python3 "$DOWNLOAD_REF_DIR/helpers/append_bibtex.py" propose \
-        --kb "$KB" --id "$ID" --type "$TYPE" | python3 -c 'import sys,json; print(json.load(sys.stdin)["proposed_key"])')
-# Append to the KB's references.bib (dedup is free — refuses duplicates).
+        --kb "$KB" --id "$ID" --type "$TYPE" --bib "$KB/references.bib" \
+      | python3 -c 'import sys,json; print(json.load(sys.stdin)["proposed_key"])')
 python3 "$DOWNLOAD_REF_DIR/helpers/append_bibtex.py" append \
-  --kb "$KB" --id "$ID" --type "$TYPE" --key "$KEY" \
-  --bib "$KB/references.bib"
-```
+  --kb "$KB" --id "$ID" --type "$TYPE" --key "$KEY" --bib "$KB/references.bib"
 
-Skip per-ref user confirmation — at KB scale (30+ refs) it's unworkable; this skill is the authority for its own cite keys.
-
-Finally, regenerate `INDEX.md`:
-
-```sh
 python3 "$DOWNLOAD_REF_DIR/helpers/index.py" \
-  --kb "$KB" \
-  --title "<topic-slug> — references" \
+  --kb "$KB" --title "<topic-slug> — references" \
   --source-note "Built by how-to-build-kb on $(date -u +%Y-%m-%d)."
 ```
 
-**Write NOTES.md.** Write or extend `$KB/NOTES.md` with three sections:
-
-- **Field landscape** — key papers clustered by sub-theme with years, active groups, temporal trends. Reference papers as `[@<cite-key>]`.
-- **Key open problems** — unsolved questions.
-- **Key bottlenecks** — obstacles preventing progress.
-
-If `NOTES.md` already exists, **extend** rather than overwrite: merge new findings into existing sections, preserve user edits.
-
-**Extending an existing KB** (the KB already has entries): read `$KB/references.bib` first; skip papers already present (match by DOI or exact title); append only new entries.
+Structure `$KB/NOTES.md` around **Field landscape** (sub-theme clusters citing `[@<cite-key>]`, active groups, temporal trends), **Key open problems**, and **Key bottlenecks**.

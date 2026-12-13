@@ -14,161 +14,47 @@ Locate each dependency by its public skill name; copied skills need not be sibli
 If a dependency is absent, report the missing skill and install it before that step.
 Shared writing files are bundled in `how-to-write-ideas-report/references/`.
 
-## Research dialog analysis
+# Research Dialog Analysis
 
-Classify research conversations and their prompting patterns across the six
-academic dimensions below. This skill consumes exported history; it does not
-select harnesses, scan native stores, or make transcript/PDF exports.
-`dump-chat-history` owns that workflow. `create-advisor` owns advisor synthesis.
+Classify exported research conversations by topic and tag user turns across six cognitive/discourse dimensions. Transcript acquisition belongs to `dump-chat-history`; advisor synthesis belongs to `create-advisor`.
 
-### Phase 1 — Load exported dialog
+## Phase 1: Derive an immutable analysis workspace
 
-Accept existing session/turn JSON files or `history.json` produced by
-`dump-chat-history`. If history has not been exported, invoke that skill first,
-passing any source, time range, project, and topic already provided; do not ask
-the same selection questions again. Request its analysis handoff without a PDF
-unless the user also wants a readable report.
+Never mutate the raw export directory. If conversations are not yet exported, invoke `dump-chat-history` first (passing through any source, date, project, or topic already given, without requesting a PDF unless asked).
 
-For a `history.json` input, resolve the installed `dump-chat-history` directory
-as `DUMP_HISTORY_DIR` and create a derived analysis workspace:
+For a `history.json` export, resolve `DUMP_HISTORY_DIR` (`dump-chat-history`) and derive turn files into a fresh workspace:
 
 ```bash
 python3 "$DUMP_HISTORY_DIR/helpers/history.py" analysis <history.json> \
   --outdir docs/dialog/analysis/<run-slug>/input
 ```
 
-For existing session/turn JSON, copy the selected files into that fresh `input/`
-directory first, retaining source locations and avoiding filename collisions.
+For pre-existing session/turn JSON files, copy them into `docs/dialog/analysis/<run-slug>/input/` without filename collisions. Retain source entry IDs, timestamps, and branch order (noting when assistant messages were omitted from the export, and treating turn adjacency as transcript order rather than proof that a queued message caused a specific reply). Below, `<source>` denotes `analysis/<run-slug>` under `docs/dialog/`.
 
-Keep the original export immutable. The derived files retain source entry IDs
-and full text; turn grouping follows transcript order within each session and
-branch and is not evidence that a queued correction caused a particular answer.
-If the export omits assistant messages, state that context limitation in analysis.
-Use a fresh `docs/dialog/analysis/<run-slug>/` for the classification outputs.
-In Phases 2–4 below, `<source>` denotes this run workspace relative to
-`docs/dialog/`; never write the enriched files back into the export directory.
+## Phase 2: Topic classification and human selection gate
 
-### Phase 2 — Classify by Topic
+Classify sessions in parallel batches (~20 JSON files per fast subagent, reading the first 3 to 5 user turns) into one slug from this closed taxonomy:
 
-Dispatch fast available agents in parallel to classify each extracted session by conversation topic. Each agent receives a batch of ~20 derived session JSON files and returns a topic label for each.
+`skill-design`, `brainstorming`, `code-review`, `debugging`, `documentation`, `ci-cd`, `refactoring`, `research`, `plugin-management`, `slide-creation`, `paper-review`, `testing`, `configuration`, `project-setup`, `automated` (no real human prompts), or `other` (propose a slug + one-line description; promote to a new topic if `>= 3` sessions share it, else merge).
 
-**Topic taxonomy (closed set):**
+Move each session JSON from `input/` into `docs/dialog/<source>/<topic>/`, write `docs/dialog/<source>/topics.md` (table of `Topic | Sessions | Description` + `Total`), and **ask the user which topics to analyze in depth (or `all`)** before spending parallel deep-analysis tokens.
 
-| Slug | Description |
-|------|-------------|
-| `skill-design` | Designing or refining skill definitions |
-| `brainstorming` | Research ideation, /brainstorm-ideas sessions |
-| `code-review` | Reviewing code or PRs |
-| `debugging` | Fixing bugs, diagnosing failures |
-| `documentation` | Writing or editing docs, READMEs |
-| `ci-cd` | CI/CD pipelines, GitHub Actions, deployment |
-| `refactoring` | Restructuring existing code |
-| `research` | Literature search, paper discussion |
-| `plugin-management` | Plugin install, config, marketplace |
-| `slide-creation` | Presentations, Typst/LaTeX slides |
-| `paper-review` | Reviewing or analyzing academic papers |
-| `testing` | Writing or running tests |
-| `configuration` | Settings, environment, permissions |
-| `project-setup` | Scaffolding, init, dependencies |
-| `automated` | No real human messages (system/skill invocations only) |
-| `other` | Does not fit any above — agent must propose a slug |
+## Phase 3: Six-dimension turn tagging
 
-**Topic classification rules:**
-- Read the user messages in each session (first 3-5 turns are usually enough)
-- Assign ONE slug from the taxonomy above
-- Only use `other` when no existing slug fits; include a proposed new slug and one-line description
-- After all agents return, review `other` entries: merge into existing slugs where possible, or promote a new slug if 3+ sessions share it
+For selected topics, dispatch parallel agents (~5 sessions per batch) to classify every user turn (questions, commands, confirmations, and pushbacks alike) using `classification-criteria.md`:
 
-After all agents return, organize files into topic folders:
+| Dimension | Values |
+|---|---|
+| `bloom` | `remember`, `understand`, `apply`, `analyze`, `evaluate`, `create` (tie-break upward) |
+| `depth` | `{shallow,intermediate,deep}/<graesser-subcategory>` (always include subcategory, e.g. `deep/causal-antecedent`, `shallow/verification`) |
+| `probe` | `clarification`, `assumption-probe`, `evidence-probe`, `perspective`, `implication`, `meta-question`, `none` (default `none`) |
+| `presup` | `sound` (default), `existential-gap`, `factive-gap`, `loaded`, `complex`, `ambiguous`, `missing-context`, `leading` |
+| `discourse` | `referential`, `display`, `rhetorical`, `confirmation-check`, `clarification-request`, `indirect-request` |
+| `mechanism` | `knowledge-deficit`, `common-ground`, `action-coordination`, `conversation-control`, `exploration`, `debugging` (specific failure in mind), `undetermined` |
 
-```bash
-mkdir -p docs/dialog/<source>/<topic>
-mv docs/dialog/<source>/input/<session-file>.json docs/dialog/<source>/<topic>/
-```
+Attach a concise `note` whenever `presup != "sound"` or a tag call is non-obvious (`null` otherwise).
 
-Write a topic index to `docs/dialog/<source>/topics.md`:
+## Phase 4: Enriched JSON and aggregate summary
 
-```markdown
-# Topic Index
-
-| Topic | Sessions | Description |
-|-------|----------|-------------|
-| skill-design | 12 | Designing or refining skill definitions |
-| brainstorming | 8 | Research ideation using /brainstorm-ideas |
-| ... | ... | ... |
-| **Total** | **N** | |
-```
-
-Present the topic index to the user and ask which topics to analyze in depth (or "all").
-
-### Phase 3 — Deep Analysis
-
-For each session in the selected topics, classify ALL user messages across 6 dimensions. Use parallel agents (batch ~5 sessions per agent).
-
-**The 6 dimensions:**
-
-| Prefix | Dimension | Tags |
-|--------|-----------|------|
-| `bloom:` | Cognitive Level | remember, understand, apply, analyze, evaluate, create |
-| `depth:` | Question Depth | shallow/intermediate/deep + Graesser category (e.g., `deep/causal-antecedent`). For non-questions: use the depth of the cognitive task implied by the message. |
-| `probe:` | Reasoning Probe | clarification, assumption-probe, evidence-probe, perspective, implication, meta-question, none |
-| `presup:` | Presupposition Quality | sound, existential-gap, factive-gap, loaded, complex, ambiguous, missing-context, leading |
-| `discourse:` | Discourse Function | referential, display, rhetorical, confirmation-check, clarification-request, indirect-request |
-| `mechanism:` | Generation Mechanism | knowledge-deficit, common-ground, action-coordination, conversation-control, exploration, debugging, undetermined |
-
-For full classification criteria, decision rules, tie-breaking rules, and examples, see `classification-criteria.md`.
-
-**Quick classification guidelines:**
-- When two `bloom` levels seem equally valid, pick the higher one (the message is *at least* that complex)
-- `depth` always includes a Graesser sub-category after the slash (e.g., `deep/causal-antecedent`, `shallow/verification`)
-- `probe:none` is the default for non-probing messages — do not force a probe type
-- `presup:sound` is the default for well-formed messages — only flag issues when genuinely present
-- When `mechanism` is ambiguous between `exploration` and `debugging`, check whether the user has a specific failure in mind (debugging) or is open-ended (exploration)
-
-**Classifying non-question messages:** Commands, confirmations, and statements carry the same dimensions:
-- A command like "fix the tests" → `bloom:apply`, `depth:deep/instrumental`, `probe:none`, `presup:sound`, `discourse:indirect-request`, `mechanism:action-coordination`
-- A confirmation like "yes" or "option A" → `bloom:remember`, `depth:shallow/verification`, `probe:none`, `presup:sound`, `discourse:confirmation-check`, `mechanism:common-ground`
-- Feedback like "no, not that approach" → `bloom:evaluate`, `depth:deep/judgmental`, `probe:none`, `presup:sound`, `discourse:referential`, `mechanism:conversation-control`
-
-For any presupposition issue or non-obvious classification, add a brief **Note** explaining the reasoning.
-
-### Phase 4 — Output
-
-**Per-session reports:** Add tags to the derived JSON file at `docs/dialog/<source>/<topic>/<session-file>.json`. The raw history export stays unchanged. Preserve source entry IDs, timestamps, and branch provenance in the enriched version.
-
-Schema:
-
-```json
-{
-  "source": "<source label>",
-  "session_id": "<id>",
-  "topic": "<topic slug>",
-  "timestamp": "<ISO 8601>",
-  "turns": [
-    {
-      "index": 1,
-      "user": "<user message text>",
-      "assistant": "<assistant response, unabridged>",
-      "tags": {
-        "bloom": "analyze",
-        "depth": "deep/causal-antecedent",
-        "probe": "assumption-probe",
-        "presup": "sound",
-        "discourse": "referential",
-        "mechanism": "exploration"
-      },
-      "note": "<explanation if non-obvious, otherwise null>"
-    }
-  ]
-}
-```
-
-For any presupposition issue or non-obvious classification, populate the `note` field for that turn.
-
-**Aggregate report:** After all sessions are processed, write `docs/dialog/<source>/summary.md` with:
-- Total sessions analyzed (by topic, and how many were skipped as automated/empty)
-- Combined message count across all sessions
-- Aggregate distribution for each dimension (counts + percentages)
-- Per-topic breakdown (which topics show which patterns)
-- Presupposition issues found (session + turn numbers)
-- Top patterns (2-3 sentences characterizing the user's overall conversation style across sessions)
+1. Write enriched per-session JSON in `docs/dialog/<source>/<topic>/<session-file>.json` preserving `source`, `session_id`, `topic`, `timestamp`, provenance IDs, and `turns: [{index, user, assistant, tags: {...}, note}]`.
+2. Write `docs/dialog/<source>/summary.md` reporting total sessions analyzed (and `automated`/empty sessions skipped), total user turns, count + percentage breakdown across all six dimensions, per-topic pattern highlights, flagged presupposition issues (`session + turn`), and a 2 to 3 sentence characterization of the researcher's prompting style.

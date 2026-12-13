@@ -1,9 +1,9 @@
 # Stage 4: Run (the loop)
 
-The loop. Protocol per attempt: `../attempt-protocol.md`. Report per
-cycle: `../reflection-template.md`. Configuration from
-`research/STATE.md`: `recommended_cycle_size`, `time_limit_seconds`,
-`authorized_attempts`, `next_attempt`, `next_cycle`.
+The loop. Protocol per attempt: `../attempt-protocol.md`. Living campaign
+status report: `../reflection-template.md` + `../../template.typ`.
+Configuration from `research/STATE.md`: `recommended_cycle_size`,
+`time_limit_seconds`, `authorized_attempts`, `next_attempt`, `next_cycle`.
 
 ## Entry check — refuse to start otherwise
 
@@ -34,8 +34,9 @@ gate is never worked around; a user-approved exception goes into
    best dev score. Shrinking `cycle_size` to fit a thin pool does not
    clear condition (a); the cycle still counts as stuck. When
    stuck, refresh insights before planning:
-   - take the diagnosed bottleneck / root cause from the latest
-     reflection report;
+   - take the diagnosed bottleneck / root cause from `docs/status_report.typ`
+     (falling back to legacy `research/reflections/` if an existing pre-Typst
+     campaign has not yet migrated its status report);
    - invoke the `survey` skill scoped to that bottleneck (or
      `how-to-download-ref` for specific IDs already known) into
      `<project>/.knowledge/`;
@@ -45,10 +46,11 @@ gate is never worked around; a user-approved exception goes into
      on user confirmation; they are promoted to Selected or moved to
      Shelved at the next soft gate;
    - record the refresh (query, what was added, what it unblocked) in this
-     cycle's reflection report.
+     cycle's update to `docs/status_report.typ`.
    At most one refresh per cycle. Skip the refresh when the previous
-   reflection's TODO check already covered the diagnosed bottleneck —
-   reuse its findings instead of re-running the same query.
+   cycle's TODO check in `docs/status_report.typ` already covered the
+   diagnosed bottleneck — reuse its findings instead of re-running the same
+   query.
    If a refresh adds nothing and the loop
    is still stuck, the next soft gate presents "wind down / pivot" as a
    direction instead of spending more attempts.
@@ -118,77 +120,87 @@ gate is never worked around; a user-approved exception goes into
    same authorization run autonomously — their direction was confirmed at
    the previous soft gate alongside the attempts budget.
 3. **Execute** each attempt per `../attempt-protocol.md`.
-4. **Reflect.** Write `docs/discussion/YYYY-MM-DD-HHMMSS-cycle-NN.md` per
-   `../reflection-template.md`, then emit `cycle-NN.json`
-   (`../report-schema.md`) and render the HTML report with
-   `../../helpers/report.py` (non-fatal on failure — the md is canonical);
-   increment `next_cycle`.
-   After every cycle, also run
-   `../../helpers/gen_campaign.py --dir docs/discussion/ [--records "..."]`
-   to refresh `campaign.html` — one page listing every attempt across all
-   cycles (per-cycle summary + complete table with LOG links). If a campaign
-   has worktree-only attempts outside the cycle JSON, record them in a
-   project-owned JSON array and pass `--extra <path>`; never hard-code campaign
-   data into the shared helper. Non-fatal on failure, like `report.py`.
+4. **Reflect.** Update the living campaign status report at
+   `docs/status_report.typ` (copying `../../template.typ` on Cycle 1, or on the
+   first authorized cycle of an existing pre-Typst campaign while reconstructing
+   prior history from `report.json`, `ATTEMPTS.md`, and `attempt-NNN` branches)
+   per `../reflection-template.md`, reading this cycle's single-run
+   `.worktrees/attempt-NNN/LOG.md` and `report.json` files directly. Markdown
+   stays strictly single-run in `LOG.md`; never write per-cycle Markdown files,
+   duplicate JSON prose files, HTML pages, or an all-attempts table in the PDF.
+   Preserve cumulative history across cycles (all scored points in the
+   `cetz-plot` trajectory, active architecture modules, validation gates,
+   confirmed root-cause lessons, and blacklisted dead ends), clear prior-cycle
+   `NEW`, `NEW PASS` (in both `campaign_plots` and `gate_table`), and `UPDATED`
+   tags, and highlight this cycle's new points, modules, newly passed gates,
+   lessons, and blacklist additions.
 
-   The report's last section before **Next round** is
-   **TODO — worth checking** (see the template): mark the open questions this cycle
-   surfaced that `.knowledge/` and INSIGHTS.md cannot answer, then check
-   them now — invoke the `survey` skill scoped to those items (or
+   Before updating the next-round directions in Section 3, resolve the
+   **TODO and literature checks** item in Section 2: list the open questions
+   this cycle surfaced that `.knowledge/` and `INSIGHTS.md` cannot answer, then
+   check them now — invoke the `survey` skill scoped to those items (or
    `how-to-download-ref` for known IDs) into `<project>/.knowledge/`, distill
-   what is new into `research/INSIGHTS.md` under `## Candidate`, and
-   record under each item what the check found or that it `remains open`.
-   Only after the TODO checks, write **Next round**.
+   what is new into `research/INSIGHTS.md` under `## Candidate`, and record what
+   the check found or that an item `remains open`.
 
-   Before writing **Next round**, perform a deliberate recommendation pass —
-   do not stop at the first plausible continuation. Re-read the gap to the
-   GOAL.md bar, every lesson and root-cause confidence, per-instance evidence,
-   the cumulative blacklist, relevant INSIGHTS/CATALOG entries, the literature
-   check, the TODO check findings, and attempt cost. Generate 4–6 materially distinct candidates, remove
-   anything contradicted by evidence, already tried, weak against the diagnosed
+   Before updating the next-round `gap_card` blocks, perform a deliberate
+   recommendation pass — do not stop at the first plausible continuation.
+   Re-read the gap to the `GOAL.md` bar, every lesson and root-cause confidence,
+   per-instance evidence, the cumulative blacklist, relevant `INSIGHTS.md` and
+   `CATALOG.md` entries, the literature check, the `TODO` check findings, and
+   attempt cost. Generate 4 to 6 materially distinct candidates, remove anything
+   contradicted by evidence, already tried, weak against the diagnosed
    bottleneck, or merely a parameter tweak, then rank the survivors by expected
-   gap closure × distinctness (cost remains a constraint). Put the best 2–4 in
-   the report and explicitly recommend the top choice. For each direction give:
-   the falsifiable mechanism, a 2–3 sentence justification of the intuition
-   (the specific evidence behind it) and the value (what it buys if it works),
-   its relation to prior art and prior attempts, the first discriminating
-   attempt, and the result that would support or kill it. If wind-down/pivot ranks first,
-   say so honestly rather than manufacturing another experiment.
+   gap closure × distinctness (cost remains a constraint). Put the best 2 to 4
+   in Section 3 of `docs/status_report.typ` and mark the top choice
+   `recommended: true`. For each direction give: the falsifiable mechanism, a
+   2 to 3 sentence justification of the intuition (the specific evidence behind
+   it) and the value (what it buys if it works), its relation to prior art and
+   prior attempts, the first discriminating attempt, and the result that would
+   support or kill it. If wind-down or pivot ranks first, say so honestly rather
+   than manufacturing another experiment.
 
-   Dev-score
-   selection overfits over long runs: if the holdout query budget in the
-   validator manifest allows, adjudicate the cycle's top candidate on the
-   holdout (aggregate result only) and record it.
-5. **Sync.** Commit the cycle's artifacts to the main branch — the
-   reflection md/json/html, `index.html`, `campaign.html`, STATE.md, any INSIGHTS.md
-   changes, and the validator manifest (holdout query log) — then, when a
-   remote is configured, push main plus every `attempt-NNN` branch from
-   this cycle (each carries its generated code, `LOG.md`, and
-   `report.json`, committed per the attempt protocol). This preserves the
-   AI-generated code and results off-machine after every cycle. Never
-   push `research/benchmark/private/` — it stays gitignored, and holdout
-   results appear only as aggregates in the reports. No remote → recommend
-   the user add one, record the skip in the reflection, continue.
+   Dev-score selection overfits over long runs: if the holdout query budget in
+   the validator manifest allows, adjudicate the cycle's top candidate on the
+   holdout (aggregate result only) and record it in `docs/status_report.typ`.
+   Compile `docs/status_report.pdf` atomically with `typst compile` and check for
+   zero warnings per `../reflection-template.md` (non-fatal if `typst` is absent
+   on the host; `docs/status_report.typ` is canonical), then subtract this
+   cycle's attempts from `authorized_attempts` and increment `next_cycle` in
+   `research/STATE.md` before syncing.
+5. **Sync.** Commit the cycle's artifacts to the main branch —
+   `docs/status_report.typ`, `docs/status_report.pdf` (when freshly compiled),
+   `docs/references.bib` (when cited), `research/STATE.md`, any
+   `research/INSIGHTS.md` changes, and `research/validator/manifest.json`
+   (holdout query log) — then, when a remote
+   is configured, push main plus every `attempt-NNN` branch from this cycle
+   (each carries its generated code, `LOG.md`, and `report.json`, committed per
+   the attempt protocol). This preserves the AI-generated code and results
+   off-machine after every cycle. Never push `research/benchmark/private/` — it
+   stays gitignored, and holdout results appear only as aggregates in the status
+   report. No remote → recommend the user add one, record the skip in
+   `docs/status_report.typ`, continue.
 6. **Notify (optional).** After reflection and sync, invoke the configured
    `cycle_end_hook` once for the completed cycle, following
    `../cycle-end-hook.md`. Missing or empty means skip. Notify even when
    attempts remain and the next cycle will start autonomously. Hook failures
    are non-fatal; never retry automatically or change the attempt budget.
-7. **Soft gate.** Subtract the cycle's attempts from `authorized_attempts`:
+7. **Soft gate.** Check the remaining `authorized_attempts` recorded in step 4:
    - if any remain, continue autonomously; choose the next cycle's actual size
      again from the recommendation, evidence, and remaining authorization;
-   - if exhausted: stop and present the report — summarize in the
-     terminal and point the user at `docs/discussion/cycle-NN.html` and
-     `index.html` — followed by the same **2–4 ranked directions** from the
-     report, not a newly improvised list. State which one the agent recommends
-     and why it outranks the alternatives. The user decides
-     both **which direction(s)** to pursue and **how many attempts** to
-     authorize (a number; 0 = stop, then offer the tidy-up in
-     `../tidy-up.md`; the user's own directions and
+   - if exhausted: stop and present the report — summarize in the terminal and
+     point the user at `docs/status_report.pdf` (when freshly compiled; otherwise
+     state clearly that `docs/status_report.typ` is the current source because
+     PDF build was skipped or failed) and `docs/status_report.typ` —
+     followed by the same **2 to 4 ranked directions** from the report, not a
+     newly improvised list. State which one the agent recommends and why it
+     outranks the alternatives. The user decides both **which direction(s)** to
+     pursue and **how many attempts** to authorize (a number; 0 = stop, then
+     offer the tidy-up in `../tidy-up.md`; the user's own directions and
      amendments welcome as free text). Attempts are the unit the user
      authorizes; never ask them to reason in rounds or cycles — those are
-     internal bookkeeping. Insight promotions proposed in the report — including every
-     `## Candidate` entry added by a refresh (promote to Selected or move
+     internal bookkeeping. Insight promotions proposed in the report — including
+     every `## Candidate` entry added by a refresh (promote to Selected or move
      to Shelved) — are confirmed here.
 
 ## Termination

@@ -16,145 +16,44 @@ Shared writing files are bundled in `how-to-write-ideas-report/references/`.
 
 Before running the examples, set `REVIEW_FIGURE_DIR` to the absolute directory of `how-to-review-figure`. Quote these variables as shown.
 
-
 # Figure Taste
 
-Run a structured **visual-design review** over one or more figures and print a scorecard. The skill **renders the figure to a raster so it can see it**, reads the source (matplotlib `.py`, Typst `.typ`, SVG) so suggestions can name the exact line or parameter to change, scores it against an 18-rule rubric, and delivers severity-ranked findings with concrete fixes.
+Source-aware, report-only, terminal-first visual design review of figures, plots, and diagrams. Never score a figure before viewing its rendered raster; never edit the figure or its source directly. Figure-text integration belongs to `review-paper`; authoring figures belongs to `write-paper`. Detailed per-rule criteria live in `skills/how-to-review-figure/checklist.md`.
 
-**Scope note.** This judges *how a figure looks* — the artifact itself. It is **not** `review-paper`, which checks whether figures are *referenced and discussed in the manuscript* (orphan figures, undiscussed features, caption sufficiency). It is **not** `write-paper`, which *authors* figures figures-first. Use `how-to-review-figure` when a figure already exists and the user wants its visual quality assessed. For the *why* behind a plotting convention, consult `write-paper`'s Figure Rulebook rather than restating it here.
+## The 18-rule rubric
 
-The full rubric — each rule's "good looks like" and "flag when" — lives in `skills/how-to-review-figure/checklist.md`.
+Rules `G1–G11` apply to every figure; `S1–S9` add on for quantitative scientific plots (`S4/S6/S10` are intentionally reserved):
 
----
+| ID | Rule | Scope |
+|---|---|---|
+| G1 | **Alignment** — shared grid and baselines | all |
+| G2 | **Proximity** — related items grouped, unrelated separated | all |
+| G3 | **Edge padding** — breathing room from frame borders | all |
+| G4 | **Unified color** — restrained, coherent palette | all |
+| G5 | **Clear focus** — main takeaway stands out without competing highlights | all |
+| G6 | **Reading order / hierarchy** — clear visual entry point and progression | all |
+| G7 | **Consistent sizing & spacing** — uniform gutters and peer element sizes | all |
+| G8 | **Contrast & legibility** — text and strokes distinct from background | all |
+| G9 | **Colorblind / grayscale-safe** — line styles/labels carry meaning beyond color | all |
+| G10 | **No overlap / clipping / occlusion** — zero collisions or cut-off labels | all |
+| G11 | **Consistent typography** — 1 to 2 font families with disciplined size steps | all |
+| S1 | **Text large enough** — legible at final display width | plots |
+| S2 | **Lines strong enough** — data curves and markers carry sufficient weight | plots |
+| S3 | **Efficient use of space** — data fills the frame without dead regions | plots |
+| S5 | **Minimize chartjunk** — no 3D gimmicks, heavy grids, or decorative fills | plots |
+| S7 | **Legend & direct labeling** — unambiguous, non-occluding; direct labels preferred | plots |
+| S8 | **Cross-panel consistency** — shared scales/colors and uniform `(a)(b)` tags | plots |
+| S9 | **Resolution / format** — vector preferred; zero blur at display size | plots |
 
-## Operating principle
+**Severity:** `high` = breaks readability or meaning (illegible at target width, clipped data/labels, meaning lost in grayscale, occluded data); `med` = hurts clarity (excess colors, weak hierarchy, chartjunk, thin lines, wasted space); `low` = minor polish.
 
-**Source-aware, report-only, terminal-first.**
+## Workflow
 
-- **Source-aware** — always look at a rendered raster before scoring (never judge a figure you have not seen); when source exists, read it too so a fix can cite a line or parameter.
-- **Report-only** — never edit the figure or its source. Suggest concrete changes; the user applies them.
-- **Terminal-first** — print the scorecard to the chat by default. Write a file only when the user asks.
-
----
-
-## The rubric — 18 rules
-
-All **11 general rules** apply to every figure. The **7 scientific rules** add on when the figure is a scientific plot (quantitative axes / data series). Numbering is stable: scientific IDs skip S4/S6/S10 (axes-with-units, honest-axes, show-uncertainty were considered and not selected — keep the gaps if added later).
-
-| ID | Rule | Applies to |
-|----|------|-----------|
-| G1 | **Alignment** — contents align to a shared grid / baselines, not eyeballed | all |
-| G2 | **Proximity** — related elements are physically close; unrelated ones separated | all |
-| G3 | **Edge padding** — text and content have breathing room from the boundaries | all |
-| G4 | **Unified color** — a limited, coherent palette; not too colorful | all |
-| G5 | **Clear focus** — the main message stands out; not too many competing highlights | all |
-| G6 | **Reading order / hierarchy** — the eye knows where to start and go next; the key element reads first | all |
-| G7 | **Consistent sizing & spacing** — same-type elements share size; gutters/margins are uniform | all |
-| G8 | **Contrast & legibility** — text and lines stand out from their background | all |
-| G9 | **Colorblind / grayscale-safe** — no meaning carried by red-vs-green alone; survives B&W | all |
-| G10 | **No overlap / clipping / occlusion** — nothing collides, covers data, or is cut off at edges | all |
-| G11 | **Consistent typography** — one or two font families; a small set of sizes as a hierarchy | all |
-| S1 | **Text large enough** — readable at the intended display size | plots |
-| S2 | **Lines strong enough** — data lines/markers have enough weight to read | plots |
-| S3 | **Efficient use of space** — no large empty regions; data fills the frame | plots |
-| S5 | **Minimize chartjunk** — drop 3D effects, heavy gridlines, redundant borders, decorative fills | plots |
-| S7 | **Legend & direct labeling** — legend unambiguous and not occluding; prefer direct labels for few series | plots |
-| S8 | **Cross-panel consistency** — comparable subpanels share scales/axes/colors; consistent (a)(b)(c) labels | plots |
-| S9 | **Resolution / format adequate** — vector where possible; no pixelation or blur at display size | plots |
-
----
-
-## Severity rubric
-
-Rank every non-pass finding so the user can triage:
-
-- **high** — breaks readability or meaning: illegible text at display size, clipped/cut-off content, meaning lost in grayscale (G9), data occluded by a legend, pixelated-to-unreadable.
-- **med** — hurts clarity but not correctness: too colorful (G4), weak hierarchy/focus (G5/G6), inconsistent spacing (G7), chartjunk (S5), weak lines (S2), large blank areas (S3).
-- **low** — polish: minor edge padding (G3), marker/typography inconsistency, an ambiguous-but-survivable legend.
-
----
-
-## Phase 0 — Scope & render
-
-1. **Resolve target(s).** Accept explicit path(s), a directory, or auto-detect (`images/`, `figures/`, then `*.png|jpg|jpeg|pdf|svg|typ` in the working directory). If several are found and the user did not name one, list them and ask which to review.
-2. **Establish the display context.** Ask once (with a default): where will this figure appear — **paper single-column / paper double-column / slide / poster / web** — and the final width. This is what makes S1 (text size) and S9 (resolution) meaningful. **Default if unspecified:** paper double-column (~3.4 in wide).
-3. **Render to a raster you can look at (source-aware).** Use the helper:
-
+1. **Resolve target and display context.** Use explicit path(s), or auto-detect in `images/`, `figures/`, and the working directory (ask which file only when multiple candidates exist and intent is ambiguous). Infer display context from surrounding manuscript or slide files when obvious; otherwise assume **paper double-column (~3.4 in wide)** and state that assumption so the user can override it.
+2. **Render to a viewable PNG and read source.**
    ```bash
    python3 "$REVIEW_FIGURE_DIR/helpers/render.py" <path> [--dpi 200] [--allow-exec]
    ```
-
-   - raster (`.png`/`.jpg`) and `.pdf` → read directly (the helper passes them through).
-   - `.typ` → compiled to PNG via `typst`.
-   - `.svg` → converted to PNG via the first available of `rsvg-convert` / `inkscape` / `cairosvg`.
-   - matplotlib `.py` → rendered **only** with `--allow-exec` (open figures captured to PNG). Confirm with the user before passing `--allow-exec`; otherwise prefer an already-rendered output, or ask for a PNG.
-   - The helper prints the viewable PNG path(s) to stdout. If it fails (no renderer available), **ask the user to export a PNG** — do not score an unseen figure.
-
-   Then **read the produced raster** with your image-reading ability. When the source exists, also read it as text so fixes can cite a line/parameter.
-4. **Classify each figure** as **scientific plot** (quantitative axes / data series) or **general/schematic** (diagram, flowchart, conceptual art). State the classification so the user can override. General rules apply to all; scientific rules add on only for plots.
-
-Do not score a figure before you have looked at its rendered raster.
-
----
-
-## Phase 1 — Score against the rubric
-
-For each figure, view the render (and source, if available) and rate every applicable rule. Each finding has this shape:
-
-```
-{ rule:      G1–G11 or S1–S9,
-  rating:    pass | warn | fail,
-  location:  where in the figure (panel, region, the offending element),
-  observation: what you see, in one sentence,
-  fix:       a concrete change — and the source line/parameter when source is available,
-  severity:  high | med | low   (omit for pass) }
-```
-
-- Judge S1/S9 **against the Phase-0 display context**, not the on-screen render size.
-- Ground each finding in something visible in the raster (or a line in the source). Where a call is subjective, say so rather than asserting.
-- The per-rule "good looks like / flag when" detail is in `skills/how-to-review-figure/checklist.md` — walk it as you score.
-
----
-
-## Phase 2 — Deliver
-
-Print, per figure:
-
-1. **Header** — file, classification (general / scientific), and the display context used.
-2. **Scorecard table** — rule → rating (✓ / ⚠ / ✗) → one-line note.
-3. **Severity-ranked findings** — high → low, each with its concrete fix.
-4. **Top fixes** — a short prioritized list of the highest-leverage changes.
-
-For a multi-figure run, add a brief cross-figure summary (shared problems, inconsistencies across the set).
-
-Then **offer to save**: only on a yes, write `figure-review-YYYY-MM-DD.md` beside the reviewed figure(s) (or a path the user gives), using the same structure. This matches the repo's dated-output convention (cf. `review-paper`).
-
----
-
-## Reused vs. new
-
-**Reused:** the dated-output convention and severity-rubric shape from `review-paper`; `write-paper`'s Figure Rulebook for the *why* behind plotting conventions (referenced, not restated).
-
-**New here:** the render-then-look protocol (Phase 0), the general/scientific classification gate, the 18-rule visual-design rubric, and `helpers/render.py` (normalize any figure input to a viewable PNG).
-
----
-
-## Common mistakes
-
-| Mistake | Instead |
-|---|---|
-| Scoring a figure you never rendered | Phase 0 step 3: render and look first; ask for a PNG if rendering fails. |
-| Judging "text too small" with no context | Phase 0 step 2 fixes the intended display size before S1/S9. |
-| Applying scientific rules to a schematic | Classify first; S-rules add on only for plots. |
-| Editing the figure or its source | Report-only — suggest, never apply. |
-| Running a matplotlib `.py` silently | Render `.py` only with `--allow-exec` after user confirmation; else use existing output or ask for a PNG. |
-| Asserting a subjective taste call as fact | Mark subjective findings as opinion; ground the rest in the raster/source. |
-
----
-
-## Integrations
-
-- **Rendering / normalize-to-PNG:** `skills/how-to-review-figure/helpers/render.py`.
-- **Full rubric checklist:** `skills/how-to-review-figure/checklist.md`.
-- **Figure-text integration, captions, orphan figures:** `review-paper` (different concern).
-- **Plotting-convention rationale:** `write-paper` Figure Rulebook.
+   Pass `--allow-exec` for matplotlib `.py` scripts **only after explicit user confirmation** (executing arbitrary Python requires human consent); otherwise inspect existing rendered output or ask for a PNG. View the produced raster directly and read any `.py`, `.typ`, or `.svg` source as text so fixes cite exact lines and parameters.
+3. **Classify and score.** State whether each figure is a **scientific plot** (`G1–G11` + `S1–S9`) or **general/schematic** (`G1–G11` only). Walk `skills/how-to-review-figure/checklist.md` against the target display width, grounding every non-pass finding (`{rule, rating: pass|warn|fail, location, one-sentence observation, concrete line/parameter fix, severity}`) in what is visible in the raster and source, and marking subjective aesthetic calls explicitly as opinion.
+4. **Deliver in terminal.** Print the header (file, classification, assumed display width), compact scorecard table (`✓ / ⚠ / ✗` + one-line note), severity-ranked findings (`high -> low`), and top 3 highest-leverage fixes (plus a brief cross-figure consistency note on multi-figure runs). Write `figure-review-YYYY-MM-DD.md` only if the user asks to save it.
