@@ -246,8 +246,10 @@ def test_agent_proposes_non_trivial_trials_and_guards_goal_pivots():
     assert "3 to 15" in schema
     assert "effort" in run and "gain" in run
     assert "random seed" in run and "uncertainty" in run
+    assert "explainable path" in run and "new possibility" in run
+    assert "never arbitrary uncertainty" in run
     assert "those are only ever `improve`" not in run
-    assert "uncertainty" in proto
+    assert "uncertainty" in proto and "explainable path" in proto
     assert "without a second confirmation" in run
     assert "wind down / pivot" not in run
     assert "extraordinary" in run and "extraordinary" in refl

@@ -51,7 +51,8 @@ gate is never worked around; a user-approved exception goes into
    recommends winding down at `0` trials instead of spending more attempts.
 1. **Plan the cycle.** Propose `cycle_size`, suggested 3 to 15 trials, from how
    many genuinely promising ideas survive the filters below, balancing per-trial
-   effort and runtime against expected gap closure and uncertainty reduction.
+   effort and runtime against expected gap closure and goal-directed uncertainty
+   reduction.
    Never pad a thin pool. When mid-authorization, never exceed remaining
    `authorized_attempts` and stop early at the soft gate if non-trivial ideas
    run out.
@@ -74,8 +75,10 @@ gate is never worked around; a user-approved exception goes into
      citation. If the technique is already published *for this problem*,
      the hypothesis is relabeled kind `baseline` (below) — it never
      counts as a draft.
-   `improve` states one isolated change on a scored ancestor and the new
-   insight or uncertainty it tests; `debug` inherits its ancestor's mechanism.
+   `improve` states one isolated change on a scored ancestor, the new insight
+   or goal-directed uncertainty it tests, and its explainable path to improving
+   the score or opening a new possibility toward `GOAL.md`; `debug` inherits its
+   ancestor's mechanism.
 
    Rank candidates by **expected gap closure × distinctness**. Cost is a
    constraint (the attempt must fit `time_limit_seconds`), never a score
@@ -88,12 +91,15 @@ gate is never worked around; a user-approved exception goes into
      already tried is rejected and resampled. Never re-spend an attempt on
      a restated old idea.
    - **Triviality check** — every `draft` and `improve` must propose a new
-     mechanism, reflect a new insight, or resolve a specific uncertainty.
+     mechanism, reflect a new insight, or resolve a specific uncertainty that
+     has an explainable path to score improvement or opens a new possibility to
+     achieve `GOAL.md`, never arbitrary uncertainty.
      Reject and resample any candidate that chases predictable incremental
      gains such as changing a random seed, nudging grid, model, or iteration
-     size, or tweaking a parameter, config, or constant; cannot plausibly
-     close a measurable fraction of the gap; or applies published prior art to
-     this problem without being relabeled `baseline`.
+     size, or tweaking a parameter, config, or constant; tests an uncertainty
+     with no explainable path toward `GOAL.md`; cannot plausibly close a
+     measurable fraction of the gap or open a route to the goal; or applies
+     published prior art to this problem without being relabeled `baseline`.
    - **Batch composition** — mix *drafts* (genuinely different approaches)
      with *improvements* (exactly one atomic change to the best-scoring
      known-good ancestor, so the change's effect is measurable), at most
@@ -110,7 +116,8 @@ gate is never worked around; a user-approved exception goes into
 2. **Confirm the plan.** On cycle 1, or when the user redirected to new ideas
    at the soft gate, request the proposed `cycle_size`, suggested 3 to 15, with
    the effort-versus-gain rationale, the promoted hypotheses naming kind,
-   source, mechanism or uncertainty, and prior art, and the batch composition,
+   source, mechanism or goal-directed uncertainty, and prior art, and the batch
+   composition,
    and ask the user to approve to set `authorized_attempts`. When the user
    already approved the proposed trials at the soft gate, or on later cycles
    within a multi-cycle authorization, execute without a second confirmation
