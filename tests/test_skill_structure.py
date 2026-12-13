@@ -4,6 +4,7 @@ These don't validate prose quality — they verify the rewrites actually
 landed (presence of new layout markers, absence of old layout markers).
 """
 from pathlib import Path
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
@@ -371,3 +372,22 @@ def test_paper_reviewer_does_not_collide_with_writer_description():
 def test_internal_stages_are_folded_into_goal_level_skills():
     for retired in ("survey-writer", "idea-writer", "import-dialog", "soul-extraction"):
         assert not (SKILLS / retired / "SKILL.md").exists()
+
+
+# ---- write-slides ----
+
+
+def test_write_slides_uses_latest_registry_without_pinned_version():
+    skill_text = _read("write-slides")
+    readme_text = (ROOT / "README.md").read_text()
+
+    assert "typst init @preview/sci-brain-slides slides/my-talk" in skill_text
+    assert "latest** published `@preview/sci-brain-slides`" in skill_text
+    assert '#import "@preview/sci-brain-slides:<version>": *' in skill_text
+    assert "Keep line 1" in skill_text
+    for doc_text in (skill_text, readme_text):
+        assert re.search(r"@preview/sci-brain-slides:\d", doc_text) is None
+        assert re.search(r"sci-brain-slides/blob/v\d", doc_text) is None
+    assert re.search(r"\bv\d+\.\d+\.\d+\b", skill_text) is None
+    # Typst #import requires a version specifier; forbid a versionless `#import`.
+    assert re.search(r"""#import\s+["']@preview/sci-brain-slides["']""", skill_text) is None
