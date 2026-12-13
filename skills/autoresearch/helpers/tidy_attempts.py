@@ -238,8 +238,8 @@ def record(project, inv, out=None):
               "- Restore any kept attempt with `git worktree add .worktrees/attempt-NNN attempt-NNN`; "
               "its `LOG.md` and `report.json` are on the branch.",
               "- Dropped rows keep only this summary; their code is gone.",
-              "- Continue from the `autoresearch` soft gate: pick a direction from the last "
-              "`docs/discussion/cycle-NN.md` and authorize attempts in `research/STATE.md`.", ""]
+              "- Continue from the `autoresearch` soft gate: pick a direction from "
+              "`docs/status_report.typ` (or `docs/status_report.pdf`) and authorize attempts in `research/STATE.md`.", ""]
     text = "\n".join(lines)
     if out:
         out = Path(out)

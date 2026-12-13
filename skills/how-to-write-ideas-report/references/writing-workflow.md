@@ -2,7 +2,7 @@
 
 Use this from `how-to-write-ideas-report`, `survey` report mode, and `write-paper` for mechanics that are not product-specific.
 
-Resolve the installed `how-to-download-ref` skill from the agent's catalog and set `DOWNLOAD_REF_DIR` to its absolute directory before running these commands. Keep the working directory at the user's project. The companion `typst-reference.md` lives beside this file.
+Resolve the installed `how-to-download-ref` skill from the agent's catalog and set `DOWNLOAD_REF_DIR` to its absolute directory before running these commands. Keep the working directory at the user's project. The companion `typst-samples.typ` gallery lives beside this file.
 
 ## Context
 
@@ -45,7 +45,7 @@ Search only for gaps needed to support the document's main claims. Prefer the ac
 
 ## Output Format
 
-Check `CLAUDE.md`/`AGENTS.md` for a configured format. Otherwise ask:
+Check `CLAUDE.md`/`AGENTS.md` or the calling skill's default (e.g., `how-to-write-ideas-report` defaults to Typst unless another format was requested). Otherwise ask:
 
 - Typst (`.typ`) — recommended when no venue template overrides it
 - LaTeX (`.tex`) — traditional academic format
@@ -55,7 +55,7 @@ Check `CLAUDE.md`/`AGENTS.md` for a configured format. Otherwise ask:
 
 Use visuals when they make an abstract structure easier to critique: reductions, workflows, architecture, comparisons, timelines, or dependency graphs.
 
-- Typst: use `skills/how-to-write-ideas-report/references/typst-reference.md`.
+- Typst: use `skills/how-to-write-ideas-report/references/typst-samples.typ` (compilable CeTZ, `cetz-plot`, and paginating-table samples).
 - LaTeX: use TikZ.
 - Markdown: use Mermaid or ASCII.
 
@@ -68,11 +68,11 @@ Run these checks before declaring the document done — do not eyeball them:
 - **Compile** the document and check both the exit status and the log. For Typst, a missing cite key only warns, so a clean exit alone is not a pass; the block below fails on a nonzero exit *or* on any warning, and prints the log either way (replace `main.typ` with the source file):
   ```sh
   LOG=$(mktemp)
-  typst compile main.typ >"$LOG" 2>&1; status=$?
+  typst compile main.typ >"$LOG" 2>&1; build_rc=$?
   cat "$LOG"
-  grep -Eiq 'unresolved|warning' "$LOG" && status=1
+  grep -Eiq 'unresolved|warning' "$LOG" && build_rc=1
   rm -f "$LOG"
-  [ "$status" -eq 0 ] && echo clean
+  [ "$build_rc" -eq 0 ] && echo clean
   ```
   Use the LaTeX/Markdown equivalent for other formats. Read every warning before calling the build clean.
 - **Every scoped claim is cited.** Confirm each `@key` in the prose resolves to a bib entry and that no scoped key was silently dropped (cross-check against `scope_refs.py` output).

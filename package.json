@@ -25,6 +25,7 @@
     "url": "https://github.com/QuantumBFS/sci-brain/issues"
   },
   "files": [
+    "assets",
     "skills",
     "README.md",
     "LICENSE"

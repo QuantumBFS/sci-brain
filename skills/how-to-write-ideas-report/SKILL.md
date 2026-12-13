@@ -19,34 +19,28 @@ Shared writing files are bundled in `how-to-write-ideas-report/references/`.
 
 # Write an ideas report
 
-Write a structured ideas report after a `brainstorm-ideas` session has converged on a research direction. Invoked by `brainstorm-ideas` at Phase 3 wrap-up, or directly on a past session log. This is an upstream proposal/research-plan artifact, not a manuscript with completed results; redirect field/technology assessments to `survey` report mode and real manuscripts to `write-paper`.
+Write a concise, numbers-first research proposal after a `brainstorm-ideas` session converges on a direction, or directly from a past session log or chosen idea. Redirect field assessments to `survey` report mode and completed-results manuscripts to `write-paper`.
 
 ### Setup
 
-Follow `skills/how-to-technical-writing/SKILL.md` for sentence- and paragraph-level prose rules. Follow `skills/how-to-write-ideas-report/references/writing-workflow.md` for context loading, citation handling, gap-filling research, output format, diagrams, and finish checks.
+Follow `skills/how-to-technical-writing/SKILL.md` for prose rules and `skills/how-to-write-ideas-report/references/writing-workflow.md` for context loading, reference scoping, gap-filling, format selection, and build checks.
 
-- Primary source: `docs/discussion/*-brainstorm-ideas-log.md`. If multiple logs exist and the request does not identify one, ask which to use.
-- If no log exists, use the chosen direction and reasoning already in the conversation or supplied notes. Ask only for substance needed to write the requested report.
-- Save to `articles/YYYY-MM-DD-<topic>-ideas-report.{md,typ,tex}` with a matching bibliography when citations are used.
-- When entering from `brainstorm-ideas` Phase 3, carry forward the active conversation log, user profile, chosen direction, key references, and concrete action plan without asking the user to repeat them.
+- Primary source: `docs/discussion/*-brainstorm-ideas-log.md` (ask which one only when several exist and the request is ambiguous; if no log exists, draft directly from the user's supplied idea and notes), plus `docs/discussion/user-profile.md` when present. When handed off from `brainstorm-ideas` Phase 3, carry context forward without re-asking.
+- Save to `articles/YYYY-MM-DD-<topic>-ideas-report.{typ,md,tex}`. When citations are used, copy `.knowledge/references.bib` into `articles/references.bib` (beside the report), point `#bibliography("references.bib", ...)` at it, and replace every `@Example2024` and `@Example2025` placeholder citation (or omit `#bibliography(...)` when no references are cited).
+- Default directly to one-pass Typst (starting from `skills/how-to-write-ideas-report/template.typ`) unless `CLAUDE.md`/`AGENTS.md`, a venue template, or the user specifies another format. Keep its two-column proposal sheet density: a claim-led title stating the concrete gain rather than the activity, a four-sentence opening pitch with baseline numbers, the `Why it is hard` / `What is new` callout, `proposal_table` comparisons, `source_tag` provenance badges (`PAPER`, `MODEL`, `ESTIMATE`), and a compact CeTZ figure when a working window or reduction clarifies the bet. Pass `--input heading-font="Libertinus Serif"` for headless builds without system fonts.
 
-### Report structure
+### Proposal structure
 
-Draft each section, show it, and incorporate feedback:
+State numbers and mechanisms before adjectives, and distinguish measured facts from estimates throughout:
 
-- **Research Question** — one sentence
-- **Novelty Claim** — what is new and why it matters
-- **Why Now, Why You** — what changed to make this tractable and the user's specific advantage
-- **Cross-field Connections** — unexpected links discovered during brainstorming
-- **Proposed Approach** — the method outline
-- **Minimum Viable Experiment** — the smallest useful part that can be solved or tested
-- **Success Signal** — evidence the problem is truly solved
-- **Hope Signal** — evidence it is not solved yet but the approach remains promising
-- **Pivot Signal** — evidence the approach fundamentally fails and should be abandoned or changed
-- **Open Risks** — unresolved uncertainties
-- **Target Venue**
-- **Key References** — verified entries from the active KB; save the matching `.bib`
+1. **Opening pitch, Why it is hard, What is new** — research question, baseline bottleneck with numbers, coupled constraints that block naive fixes, and the exact novelty claim.
+2. **What we gain and why now** — concrete payoff table (baseline vs proposed), what recent shift made it tractable, and the researcher's specific advantage.
+3. **The idea** — defining mechanism, cross-field connection, and a quantitative working-window or architecture figure when helpful.
+4. **Why it should work** — evidence table pairing each supporting fact with published results (`PAPER`), prototype runs (`MODEL`), or scaling calculations (`ESTIMATE`).
+5. **What could stop it** — honest risk rating (`How we rate the risk`, including an explicit success-odds judgment and weakest assumption) plus specific failure modes.
+6. **Minimum Viable Experiment** — the cheapest decisive first test, followed by explicit **Go** (Success Signal), **Hope** (Hope Signal), and **Pivot** (Pivot Signal) thresholds.
+7. **Plan, Target Venue, and Where the numbers come from** — ordered milestones, target venue and what remains publishable if the test is negative, explicit provenance of every calculated or estimated number, and verified references from `.knowledge/references.bib`.
 
-### Diagrams and final look-back
+### Finish
 
-Use a diagram when it makes an abstract structure easier to critique: reductions, relationships between methods, pipelines, data flow, architecture, or meaningful before/after comparisons. After drafting, apply Polya's "Looking Back": can the result be derived another way, used for another problem, and understood at a glance? Then run the shared workflow's compile, citation, and bibliography checks.
+Apply Polya's look-back check (can the core estimate be checked a second independent way, and is the decisive test unmistakable at a glance?), then run the shared workflow's warning-free compile, citation, and bibliography checks.

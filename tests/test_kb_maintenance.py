@@ -312,7 +312,7 @@ def test_copied_and_symlinked_skill_resources_work_from_external_project(tmp_pat
         assert result.stdout.strip() == str(project / '.knowledge')
         assert (directory / 'helpers/kb_doctor.py').is_file()
     assert (copied / 'how-to-write-ideas-report/references/writing-workflow.md').is_file()
-    assert (copied / 'how-to-write-ideas-report/references/typst-reference.md').is_file()
+    assert (copied / 'how-to-write-ideas-report/references/typst-samples.typ').is_file()
     for skill in (root / 'skills').glob('*/SKILL.md'):
         text = skill.read_text()
         assert '## Installed resources' in text

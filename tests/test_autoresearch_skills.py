@@ -264,20 +264,49 @@ def test_validator_confirms_method_with_user():
     assert "5 min" in text
 
 
-def test_run_writes_reflection_reports():
+def test_run_writes_typst_status_report_without_html_or_cycle_md():
     text = _stage("run")
-    assert "docs/discussion/" in text
+    assert "docs/status_report.typ" in text
+    assert "docs/status_report.pdf" in text
+    assert "template.typ" in text
     assert "reflection-template.md" in text
-    assert "gen_campaign.py" in text
-    assert "campaign.html" in text
+    for retired in ("report.py", "gen_campaign.py", "campaign.html",
+                    "index.html", "cycle-NN.json", "cycle-NN.md"):
+        assert retired not in text, retired
 
 
-def test_campaign_helper_is_documented_and_tested():
-    assert (AR / "helpers" / "gen_campaign.py").exists()
-    assert (AR / "helpers" / "test_gen_campaign.py").exists()
-    assert "helpers/gen_campaign.py" in _skill()
-    assert "campaign.html" in _ref("reflection-template.md")
-    assert "helpers/gen_campaign.py" in _ref("report-schema.md")
+def test_typst_template_replaces_retired_html_and_json_helpers():
+    assert (AR / "template.typ").is_file()
+    assert "cetz-plot" in (AR / "template.typ").read_text()
+    assert "template.typ" in _skill()
+    assert "docs/status_report.typ" in _skill()
+    for retired in (
+        AR / "helpers" / "report.py",
+        AR / "helpers" / "test_report.py",
+        AR / "helpers" / "gen_campaign.py",
+        AR / "helpers" / "test_gen_campaign.py",
+        AR / "references" / "report-schema.md",
+    ):
+        assert not retired.exists(), retired
+    for retired_name in ("report.py", "gen_campaign.py", "report-schema.md", "campaign.html"):
+        assert retired_name not in _skill()
+        assert retired_name not in _ref("reflection-template.md")
+
+
+def test_single_run_markdown_boundary_and_cycle_highlights():
+    template = _ref("reflection-template.md")
+    run = _stage("run")
+    assert "LOG.md" in template
+    assert "single-run" in template.lower() or "single run" in template.lower()
+    for highlight in ("NEW PASS", "UPDATED", "is_new"):
+        assert highlight in template
+    assert "NEW" in run and "LOG.md" in run
+
+
+def test_tidy_up_resume_hint_points_to_status_report():
+    tidy_src = (AR / "helpers" / "tidy_attempts.py").read_text()
+    assert "docs/status_report.typ" in tidy_src
+    assert "cycle-NN.md" not in tidy_src
 
 
 def test_attempt_protocol_defines_log_and_scoring():
@@ -287,50 +316,59 @@ def test_attempt_protocol_defines_log_and_scoring():
     assert "never silently retried" in text
 
 
-def test_reflection_template_has_review_lessons_next_shape():
+def test_reflection_template_covers_typst_status_report_sections_and_compile():
     text = _ref("reflection-template.md")
-    for section in ["## Review — what we did", "## Lessons we learnt",
-                    "### Evidence carried forward", "### Literature check",
-                    "## TODO — worth checking", "## Next round"]:
-        assert section in text
+    for marker in [
+        "docs/status_report.typ",
+        "docs/status_report.pdf",
+        "report_opening",
+        "arch_module",
+        "campaign_plots",
+        "cetz-plot",
+        "gate_table",
+        "lesson_item",
+        "blacklist_item",
+        "gap_card",
+        "TODO",
+        "typst compile",
+    ]:
+        assert marker in text, marker
+    assert "status_banner" not in text
 
 
 def test_todo_checks_are_surveyed_before_next_round():
     template = _ref("reflection-template.md")
     run = _stage("run")
-    schema = _ref("report-schema.md")
-    todo_at = template.index("## TODO — worth checking")
-    assert todo_at < template.index("## Next round")
-    todo = template[todo_at:template.index("## Next round")]
+    todo_at = template.index("## TODO")
+    assert todo_at < template.index("## Closing remaining gaps")
+    todo = template[todo_at:template.index("## Closing remaining gaps")]
     assert "survey" in todo and "how-to-download-ref" in todo
     assert "remains open" in todo
-    assert "TODO — worth checking" in run
-    assert run.index("TODO — worth checking") < run.index(
-        "Before writing **Next round**")
-    assert '"todo"' in schema
+    reflect = run[run.index("4. **Reflect.**"):run.index("5. **Sync.**")]
+    assert "TODO and literature checks" in reflect
+    assert "Section 2" in reflect and "Section 3" in reflect
+    assert reflect.index("TODO and literature checks") < reflect.index("Before updating the next-round `gap_card`")
 
 
 def test_next_round_report_ranks_evidence_grounded_directions():
     template = _ref("reflection-template.md")
     run = _stage("run")
-    schema = _ref("report-schema.md")
-    for marker in ["2–4", "Why promising", "First discriminating attempt",
-                   "Decision signal", "Recommendation:"]:
-        assert marker in template
-    assert "Generate 4–6 materially distinct candidates" in template
+    for marker in ["2 to 4", "Why promising", "First discriminating attempt",
+                   "Decision signal", "Recommendation"]:
+        assert marker in template, marker
+    assert "4 to 6" in template
     assert "do not stop at the first plausible continuation" in run
-    assert "same **2–4 ranked directions** from the" in run
-    assert "explicit top recommendation" in schema
+    assert "same **2 to 4 ranked directions** from" in run
 
 
 def test_directions_carry_intuition_and_value_justification():
     template = _ref("reflection-template.md")
     run = _stage("run")
     why = template[template.index("**Why promising**"):]
-    why = why[:why.index("**Novelty")]
-    assert "2–3 sentences" in why
+    why = why[:why.index("**Relation")]
+    assert "2 to 3 sentences" in why
     assert "intuition" in why and "value" in why
-    assert "2–3 sentence" in run
+    assert "2 to 3 sentence" in run
 
 
 def test_report_style_follows_unslop_principles():
@@ -401,7 +439,25 @@ def test_validator_gate_requires_artifacts_on_main():
 def test_reflection_template_reports_honest_yield():
     text = _ref("reflection-template.md")
     assert "denominators" in text
+    assert "pre-cycle best" in text
     assert "root cause" in text.lower()
+    assert '"new-pass"` -> `"pass"`' in text
+    assert "pre-Typst campaign" in text
+    assert "build_rc=$?" in text
+    assert "status=$?" not in text
+
+    import shutil
+    import subprocess
+
+    for shell in ("/bin/sh", "zsh"):
+        if not shutil.which(shell):
+            continue
+        probe = subprocess.run(
+            [shell, "-c", 'LOG=$(mktemp); echo "clean output" >"$LOG"; build_rc=0; grep -Eiq "unresolved|warning" "$LOG" && build_rc=1; rm -f "$LOG"; [ "$build_rc" -eq 0 ]'],
+            capture_output=True,
+            text=True,
+        )
+        assert probe.returncode == 0, (shell, probe.stderr)
 
 
 # ---- registration ----
@@ -459,6 +515,5 @@ def test_insights_template_has_candidate_section():
     assert "## Candidate" in text
 
 
-def test_helpers_moved():
-    assert (AR / "helpers" / "report.py").exists()
-    assert (AR / "helpers" / "test_report.py").exists()
+def test_tidy_helper_exists():
+    assert (AR / "helpers" / "tidy_attempts.py").exists()

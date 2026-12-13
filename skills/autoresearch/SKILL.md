@@ -27,14 +27,12 @@ and then follows it in the same context.
 | topics | `topics.md` — chosen topics, metrics, user-confirmed acceptance gate | `references/stages/topics.md` |
 | db | `.knowledge/`, `research/INSIGHTS.md`, `research/database/`, `research/CATALOG.md`; flips `survey_gate` | `references/stages/db.md` |
 | validator | `research/validator/` (GOAL.md, `validate` CLI, manifest), sealed holdout; flips `validator_gate` | `references/stages/validator.md` |
-| run | `.worktrees/attempt-NNN/`, `docs/discussion/` reflection reports | `references/stages/run.md` |
+| run | `.worktrees/attempt-NNN/` single-run logs, `docs/status_report.typ` and `docs/status_report.pdf` | `references/stages/run.md` |
 
 Supporting references: `references/insights-template.md` (db),
 `references/validator-contract.md` + `references/negative-controls.md`
 (validator), `references/attempt-protocol.md` +
-`references/reflection-template.md` + `references/report-schema.md` (run),
-`helpers/report.py` (HTML cycle reports) and `helpers/gen_campaign.py`
-(cross-cycle full-campaign overview).
+`references/reflection-template.md` + `template.typ` (run).
 Optional cycle completion notifications use `helpers/cycle_end_hook.py`;
 configuration and sound examples: `references/cycle-end-hook.md`.
 
@@ -85,7 +83,7 @@ configuration and sound examples: `references/cycle-end-hook.md`.
 | db | `topics.md` with ≥1 chosen topic, each with a `### Metrics` block and a user-confirmed `### Acceptance gate` block | `references/stages/db.md` |
 | validator | survey gate passed: `research/CATALOG.md`, `.knowledge/INDEX.md`, `research/INSIGHTS.md` with a user-selected section | `references/stages/validator.md` |
 | run | validator gate passed: `research/validator/manifest.json` recording self-test results | `references/stages/run.md` |
-| done | final report exists in `docs/discussion/` | report status only |
+| done | final status report exists at `docs/status_report.typ` (or legacy `research/reflections/` for pre-Typst completed campaigns during read-only status checks) | report status only |
 
 A user asking for one stage directly ("brainstorm autoresearch topics for
 X", "build the validator") still goes through steps 1–2: the stage file is

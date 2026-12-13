@@ -199,6 +199,9 @@ def test_brainstorm_ideas_delegates_ideas_report():
 def test_ideas_report_owns_report_structure():
     text = _read("how-to-write-ideas-report")
     assert "skills/how-to-write-ideas-report/references/writing-workflow.md" in text
+    assert "template.typ" in text
+    assert (SKILLS / "how-to-write-ideas-report" / "template.typ").exists()
+    assert (SKILLS / "how-to-write-ideas-report" / "template.bib").exists()
     assert "Minimum Viable Experiment" in text
     assert "Pivot Signal" in text
 
@@ -212,8 +215,8 @@ def test_incarnate_targets_advisor_dot_knowledge():
 
 def test_incarnate_keeps_profile_md_unchanged():
     text = _read("create-advisor")
-    # profile.md should still be the deliverable
     assert "profile.md" in text
+    assert "Never embed verbatim raw conversation transcripts" in text
 
 
 def test_incarnate_invokes_know_me_better_or_download_ref():
@@ -261,10 +264,53 @@ def test_paper_reviewer_verifies_every_bib_entry_with_helper():
 
 
 def test_paper_reviewer_is_comment_first_then_apply():
-    # Operating principle: non-destructive, approve before edit.
+    # Operating principle: non-destructive, approve before edit, exact match + rollback.
     text = _read("review-paper").lower()
     assert "comment" in text
     assert "approve" in text or "approval" in text
+    assert "matches uniquely" in text
+    assert "revert" in text
+
+
+def test_download_ref_default_render_upgrades_abstract_only_entries(tmp_path):
+    import subprocess
+    import sys
+
+    dl_text = _read("how-to-download-ref")
+    assert 'render.py" --kb "$KB"\n' in dl_text
+    assert "REF_MANIFEST=$(mktemp" in dl_text
+    assert "--only <id>" in dl_text
+
+    # Verify abstract-only (>500B) -> LaTeX full-text upgrade via default render command.
+    kb = tmp_path / ".knowledge"
+    (kb / ".raw" / "arxiv").mkdir(parents=True)
+    meta = {
+        "title": "Spectral Bias in Neural Networks",
+        "authors": [{"name": "Nasim Rahaman"}],
+        "year": 2019,
+        "venue": "ICML",
+        "abstract": " ".join(["Abstract sentence providing more than five hundred bytes of metadata."] * 10),
+        "externalIds": {"ArXiv": "1806.08734"},
+    }
+    (kb / ".raw" / "arxiv" / "1806.08734.json").write_text(__import__("json").dumps(meta))
+    render_py = SKILLS / "how-to-download-ref" / "helpers" / "render.py"
+    subprocess.run([sys.executable, str(render_py), "--kb", str(kb), "--only-missing"], check=True)
+    md_files = list(kb.glob("1806.08734_*.md"))
+    assert len(md_files) == 1 and md_files[0].stat().st_size > 500
+    assert "full_text: no" in md_files[0].read_text()
+
+    tex_file = kb / ".raw" / "arxiv" / "1806.08734.tex"
+    tex_file.write_text(
+        r"\section{Introduction} Full LaTeX body sentinel with more than one hundred bytes of extracted arXiv source content so render upgrades cleanly."
+    )
+    # --only-missing skips >500B abstract-only files, whereas the default command upgrades them:
+    subprocess.run([sys.executable, str(render_py), "--kb", str(kb), "--tex-source", "--only-missing"], check=True)
+    assert "full_text: no" in md_files[0].read_text()
+
+    subprocess.run([sys.executable, str(render_py), "--kb", str(kb), "--tex-source"], check=True)
+    upgraded = md_files[0].read_text()
+    assert "full_text: latex" in upgraded
+    assert "Full LaTeX body sentinel" in upgraded
 
 
 def test_paper_reviewer_covers_the_eight_checks():

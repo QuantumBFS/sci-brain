@@ -135,10 +135,11 @@ def test_folded_stage_names_do_not_reappear_in_public_docs_or_skills():
 
 
 def test_report_templates_name_the_canonical_bibliography():
-    for filename in ("template.typ", "template.bib"):
-        text = (SKILLS / "survey" / filename).read_text()
-        assert ".knowledge/references.bib" in text
-        assert "project's ref.bib" not in text
+    for skill in ("survey", "how-to-write-ideas-report"):
+        for filename in ("template.typ", "template.bib"):
+            text = (SKILLS / skill / filename).read_text()
+            assert ".knowledge/references.bib" in text, (skill, filename)
+            assert "project's ref.bib" not in text, (skill, filename)
 
 
 def test_release_manifests_share_one_version_and_tag_gate_checks_it():
@@ -162,3 +163,35 @@ def test_ci_whitespace_check_compares_committed_range():
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     assert "fetch-depth: 0" in workflow
     assert 'git diff --check "${{ github.event.pull_request.base.sha }}...HEAD"' in workflow
+
+
+def test_logo_svg_is_valid_linked_in_readme_and_packaged():
+    import xml.etree.ElementTree as ET
+
+    logo = ROOT / "assets" / "logo.svg"
+    assert logo.is_file(), "missing assets/logo.svg"
+    raw_svg = logo.read_text()
+    assert "stroke:" not in raw_svg.lower(), "logo must not use CSS strokes"
+    root = ET.fromstring(raw_svg)
+    assert root.tag.endswith("svg")
+    assert root.attrib.get("viewBox"), "logo.svg must define a viewBox"
+    paths = 0
+    for elem in root.iter():
+        assert not elem.tag.endswith(("script", "image", "line", "circle", "ellipse", "polyline", "polygon", "use")), (
+            f"disallowed line/dot/external tag {elem.tag}"
+        )
+        for attr in elem.attrib:
+            assert not attr.lower().startswith("on"), f"disallowed event attribute {attr}"
+            assert not attr.lower().endswith("href"), f"disallowed external reference {attr}"
+        assert elem.attrib.get("stroke", "none") == "none", "logo must use pure bulk fills without strokes"
+        if elem.tag.endswith("path"):
+            assert elem.attrib.get("fill") not in (None, "none")
+            d_attr = elem.attrib.get("d", "").strip()
+            assert d_attr.endswith(("Z", "z")), "every bulk logo path must be closed"
+            paths += 1
+    assert paths >= 1
+
+    readme = (ROOT / "README.md").read_text()
+    assert "assets/logo.svg" in readme
+    package = json.loads((ROOT / "package.json").read_text())
+    assert "assets" in package["files"]
