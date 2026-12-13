@@ -65,11 +65,13 @@ def test_dispatcher_verifies_gate_artifacts_before_routing():
 
 def test_state_schema_defines_all_fields():
     text = _ref("state-schema.md")
-    for field in ["stage:", "topic:", "recommended_cycle_size:", "time_limit_seconds:",
+    for field in ["stage:", "topic:", "time_limit_seconds:",
                   "authorized_attempts:", "next_attempt:", "next_cycle:",
                   "survey_gate:", "validator_gate:", "validator_env:",
                   "overrides:"]:
         assert field in text
+    template_block = text[text.index("# Autoresearch State"):text.index("Rules:")]
+    assert "recommended_cycle_size:" not in template_block
     for stage in ["topics", "db", "validator", "run", "done"]:
         assert stage in text
 
@@ -228,20 +230,27 @@ def test_run_draws_attempts_from_selected_insights():
 def test_run_soft_gate_on_authorized_attempts():
     text = _stage("run")
     assert "authorized_attempts" in text
-    assert "recommended_cycle_size" in text
+    assert "recommended_cycle_size" not in text
     assert "ranked directions" in text
-    assert "how many attempts" in text
+    assert "3 to 15" in text
+    assert "approve" in text.lower()
 
 
-def test_cycle_size_is_configured_up_front_but_adjustable_by_agent():
+def test_agent_proposes_non_trivial_trials_and_guards_goal_pivots():
     dispatcher = _skill()
     schema = _ref("state-schema.md")
-    run = _stage("run")
-    assert "ask the user for a recommended number of" in dispatcher
-    assert "attempts per cycle" in dispatcher
-    assert "guidance, not a cap" in schema
-    assert "choose the actual `cycle_size`" in " ".join(run.split())
-    assert "never exceed remaining `authorized_attempts`" in run
+    run = " ".join(_stage("run").split()).lower()
+    proto = " ".join(_ref("attempt-protocol.md").split()).lower()
+    refl = " ".join(_ref("reflection-template.md").split()).lower()
+    assert "ask the user for a recommended number of" not in dispatcher
+    assert "3 to 15" in schema
+    assert "effort" in run and "gain" in run
+    assert "random seed" in run and "uncertainty" in run
+    assert "those are only ever `improve`" not in run
+    assert "uncertainty" in proto
+    assert "without a second confirmation" in run
+    assert "wind down / pivot" not in run
+    assert "extraordinary" in run and "extraordinary" in refl
     assert "batch_size" not in run
 
 

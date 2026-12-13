@@ -10,8 +10,6 @@ keep them):
 
     - stage: topics            # topics | db | validator | run | done
     - topic: (unset)           # slug of the chosen topic once stage >= db
-    - recommended_cycle_size: 10  # planning default chosen during initial setup;
-                                  # the agent may adjust each actual cycle by need
     - time_limit_seconds: 300  # hard wall-clock limit per scored run
                                # (default 5 min; user-confirmed, and
                                # adjustable, at the validator stage)
@@ -28,13 +26,11 @@ keep them):
 
 Rules:
 
-- `recommended_cycle_size` is guidance, not a cap or hard batch size. At the
-  start of each cycle, the agent chooses and explains the actual cycle size
-  based on the useful candidate pool, uncertainty, attempt cost, available
-  parallelism, and remaining `authorized_attempts`. A different actual size is
-  not a protocol override. It must never exceed the remaining authorization.
-- Existing projects with `batch_size` migrate that value to
-  `recommended_cycle_size`; do not ask the user to configure it again.
+- `authorized_attempts` is set when the agent proposes a trial count, suggested
+  3 to 15, from how many non-trivial ideas remain and effort versus expected
+  gain, and the user approves it. Never exceed `authorized_attempts`.
+- Legacy state files with `batch_size` or `recommended_cycle_size` stay valid;
+  ignore those fields.
 - `cycle_end_hook` accepts `sound` for a generated chime, `bell` for a
   terminal bell, or a JSON
   array of command arguments. Only set or

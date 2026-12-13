@@ -41,7 +41,7 @@ prose paragraphs — no dashboard KPI grid and no separate motivation section:
   sharpens; never repeat this pitch below.
 - **`This round.`** Three to four sentences with honest denominators (`K of N
   attempts improved the primary metric strictly beyond the pre-cycle best`,
-  actual `cycle_size` vs `recommended_cycle_size` when different, attempts used
+  this cycle's trial count and sizing rationale, attempts used
   and remaining in the current authorization, and any protocol overrides), the
   single most consequential change or falsification this cycle, where the
   campaign now stands (`best <value> vs pre-cycle <value> and baseline`, passing
@@ -148,8 +148,11 @@ For every ranked direction include:
 - **Decision signal** — what validator outcome confirms it, kills it, or forces
   a pivot.
 
-Close Section 3 with **Recommendation** (why the top direction outranks the
-alternatives now, including an honest wind-down or pivot when appropriate), any
+Close Section 3 with **Recommendation**: why the top direction outranks the
+alternatives now, the proposed trial count of 3 to 15 balancing promising ideas
+against effort and gain for user approval, wind-down at `0` trials when stuck,
+or a goal pivot only on extraordinary unexpected findings backed by measured
+evidence, plus any
 `Candidate` or `Shelved` insight promotions awaiting user confirmation, and the
 path to holdout adjudication. When citing papers in prose, copy
 `.knowledge/references.bib` to `docs/references.bib` and call

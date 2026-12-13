@@ -2,8 +2,8 @@
 
 The loop. Protocol per attempt: `../attempt-protocol.md`. Living campaign
 status report: `../reflection-template.md` + `../../template.typ`.
-Configuration from `research/STATE.md`: `recommended_cycle_size`,
-`time_limit_seconds`, `authorized_attempts`, `next_attempt`, `next_cycle`.
+Configuration from `research/STATE.md`: `time_limit_seconds`,
+`authorized_attempts`, `next_attempt`, `next_cycle`.
 
 ## Entry check — refuse to start otherwise
 
@@ -25,14 +25,10 @@ gate is never worked around; a user-approved exception goes into
 
 ## Cycle
 
-0. **Stuck?** Skip on cycle 1. **Stuck** means either (a) after the
-   novelty and triviality checks of the previous planning pass the pool
-   held fewer useful drafts + improvements than that cycle's initial
-   target — the `cycle_size` it started from in step 1 (normally
-   `recommended_cycle_size`) *before* any reduction made because the pool
-   was thin — or (b) two consecutive cycles produced no improvement in
-   best dev score. Shrinking `cycle_size` to fit a thin pool does not
-   clear condition (a); the cycle still counts as stuck. When
+0. **Stuck?** Skip on cycle 1. **Stuck** means either (a) fewer than 3
+   non-trivial candidates survived the novelty and triviality checks of the
+   previous planning pass, or (b) two consecutive cycles produced no
+   improvement in best dev score. When
    stuck, refresh insights before planning:
    - take the diagnosed bottleneck / root cause from `docs/status_report.typ`
      (falling back to legacy `research/reflections/` if an existing pre-Typst
@@ -51,16 +47,14 @@ gate is never worked around; a user-approved exception goes into
    cycle's TODO check in `docs/status_report.typ` already covered the
    diagnosed bottleneck — reuse its findings instead of re-running the same
    query.
-   If a refresh adds nothing and the loop
-   is still stuck, the next soft gate presents "wind down / pivot" as a
-   direction instead of spending more attempts.
-1. **Plan the cycle.** Start from `recommended_cycle_size`, then choose the
-   actual `cycle_size` for this cycle. Adjust it when the remaining authorized
-   budget is smaller, the post-filter candidate pool is unusually thin or
-   rich, attempts are unusually expensive, uncertainty favors a shorter
-   feedback loop, or independent hypotheses make more parallel work useful.
-   State the chosen size and the reason in the plan. This is agent judgment,
-   not a protocol override; never exceed remaining `authorized_attempts`.
+   If a refresh adds nothing and the loop is still stuck, the next soft gate
+   recommends winding down at `0` trials instead of spending more attempts.
+1. **Plan the cycle.** Propose `cycle_size`, suggested 3 to 15 trials, from how
+   many genuinely promising ideas survive the filters below, balancing per-trial
+   effort and runtime against expected gap closure and uncertainty reduction.
+   Never pad a thin pool. When mid-authorization, never exceed remaining
+   `authorized_attempts` and stop early at the soft gate if non-trivial ideas
+   run out.
 
    Generate a surplus of candidate hypotheses (~2× `cycle_size`). `## Selected` entries in `research/INSIGHTS.md` are the
    default grounding, not a fence — `## Candidate` entries (from a
@@ -80,8 +74,8 @@ gate is never worked around; a user-approved exception goes into
      citation. If the technique is already published *for this problem*,
      the hypothesis is relabeled kind `baseline` (below) — it never
      counts as a draft.
-   `improve` and `debug` attempts inherit their ancestor's mechanism and
-   state only the atomic change.
+   `improve` states one isolated change on a scored ancestor and the new
+   insight or uncertainty it tests; `debug` inherits its ancestor's mechanism.
 
    Rank candidates by **expected gap closure × distinctness**. Cost is a
    constraint (the attempt must fit `time_limit_seconds`), never a score
@@ -93,12 +87,13 @@ gate is never worked around; a user-approved exception goes into
      *all* prior attempts' LOG.md files; a near-duplicate of anything
      already tried is rejected and resampled. Never re-spend an attempt on
      a restated old idea.
-   - **Triviality check** — a draft is rejected and resampled if its
-     mechanism cannot plausibly close a measurable fraction of the gap
-     (say why in one line); if it is a parameter, config, or constant
-     change (those are only ever `improve` on a scored ancestor); or if
-     its prior art is a published application to this problem and it was
-     not relabeled `baseline`.
+   - **Triviality check** — every `draft` and `improve` must propose a new
+     mechanism, reflect a new insight, or resolve a specific uncertainty.
+     Reject and resample any candidate that chases predictable incremental
+     gains such as changing a random seed, nudging grid, model, or iteration
+     size, or tweaking a parameter, config, or constant; cannot plausibly
+     close a measurable fraction of the gap; or applies published prior art to
+     this problem without being relabeled `baseline`.
    - **Batch composition** — mix *drafts* (genuinely different approaches)
      with *improvements* (exactly one atomic change to the best-scoring
      known-good ancestor, so the change's effect is measurable), at most
@@ -112,13 +107,14 @@ gate is never worked around; a user-approved exception goes into
    and debugs see their *ancestral* chain (avoid undo-redo loops). Feed
    forward the failure artifacts (validator `errors[]`, stderr) of the
    previous batch — failures are data.
-2. **Confirm the plan.** The first batch of any authorization — cycle 1
-   especially — executes only after the user confirms the plan: present
-   the promoted hypotheses (one line each: kind, source, mechanism, prior
-   art), the chosen `cycle_size` with any deviation from the recommendation,
-   and the batch composition; apply any amendments, then start. Later cycles within the
-   same authorization run autonomously — their direction was confirmed at
-   the previous soft gate alongside the attempts budget.
+2. **Confirm the plan.** On cycle 1, or when the user redirected to new ideas
+   at the soft gate, request the proposed `cycle_size`, suggested 3 to 15, with
+   the effort-versus-gain rationale, the promoted hypotheses naming kind,
+   source, mechanism or uncertainty, and prior art, and the batch composition,
+   and ask the user to approve to set `authorized_attempts`. When the user
+   already approved the proposed trials at the soft gate, or on later cycles
+   within a multi-cycle authorization, execute without a second confirmation
+   pause.
 3. **Execute** each attempt per `../attempt-protocol.md`.
 4. **Reflect.** Update the living campaign status report at
    `docs/status_report.typ` (copying `../../template.typ` on Cycle 1, or on the
@@ -157,8 +153,11 @@ gate is never worked around; a user-approved exception goes into
    2 to 3 sentence justification of the intuition (the specific evidence behind
    it) and the value (what it buys if it works), its relation to prior art and
    prior attempts, the first discriminating attempt, and the result that would
-   support or kill it. If wind-down or pivot ranks first, say so honestly rather
-   than manufacturing another experiment.
+   support or kill it. Recommend winding down at `0` trials when stuck without
+   strong ideas. Propose a pivot to `GOAL.md` itself only when trials uncovered
+   an extraordinary unexpected finding backed by measured evidence; if the user
+   approves a goal pivot, re-confirm the acceptance gate and update the
+   validator before running against it.
 
    Dev-score selection overfits over long runs: if the holdout query budget in
    the validator manifest allows, adjudicate the cycle's top candidate on the
@@ -186,18 +185,19 @@ gate is never worked around; a user-approved exception goes into
    attempts remain and the next cycle will start autonomously. Hook failures
    are non-fatal; never retry automatically or change the attempt budget.
 7. **Soft gate.** Check the remaining `authorized_attempts` recorded in step 4:
-   - if any remain, continue autonomously; choose the next cycle's actual size
-     again from the recommendation, evidence, and remaining authorization;
-   - if exhausted: stop and present the report — summarize in the terminal and
+   - if any remain, continue autonomously; size the next cycle again from
+     surviving non-trivial ideas, effort versus gain, and remaining authorization;
+   - if exhausted, or stopped early with no non-trivial ideas left: stop and
+     present the report — summarize in the terminal and
      point the user at `docs/status_report.pdf` (when freshly compiled; otherwise
      state clearly that `docs/status_report.typ` is the current source because
      PDF build was skipped or failed) and `docs/status_report.typ` —
      followed by the same **2 to 4 ranked directions** from the report, not a
-     newly improvised list. State which one the agent recommends and why it
-     outranks the alternatives. The user decides both **which direction(s)** to
-     pursue and **how many attempts** to authorize (a number; 0 = stop, then
-     offer the tidy-up in `../tidy-up.md`; the user's own directions and
-     amendments welcome as free text). Attempts are the unit the user
+     newly improvised list. State which direction the agent recommends and why,
+     **propose a specific number of trials**, suggested 3 to 15, with the vetted
+     non-trivial trial list and effort-versus-gain rationale, and ask the user
+     to approve (or amend directions and trial count; 0 = stop, then offer the
+     tidy-up in `../tidy-up.md`; free-text amendments welcome). Attempts are the unit the user
      authorizes; never ask them to reason in rounds or cycles — those are
      internal bookkeeping. Insight promotions proposed in the report — including
      every `## Candidate` entry added by a refresh (promote to Selected or move

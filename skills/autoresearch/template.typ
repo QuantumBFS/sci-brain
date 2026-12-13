@@ -750,7 +750,7 @@
     TODO: State the whole project in three to four plain sentences: what problem we are solving, why standard baselines break down quantitatively, what single candidate this campaign builds under `time_limit_seconds`, and what the `GOAL.md` acceptance bar requires on the sealed holdout. Every threshold in the gate table below traces to this bar.
   ],
   round: [
-    TODO: Summarize this round in three to four sentences with honest denominators: Cycle 02 ran 6 attempts (vs recommended 10 to isolate two coupled mechanisms), 4 of 6 improved the primary score from `18.6` down to `2.41` (`1.4e4` at Attempt 001), and passing gates rose from 4 of 8 to 6 of 8 after screened ladder response closed isotope transfer and response $chi^2_"red"$. Two localized gaps remain on unseen high-$l$ states (`2.28e-5` vs `1e-5`) and coupled-series $chi^2_"red"$ (`3.62` vs `1.50`), with 0 authorized attempts remaining at this soft gate.
+    TODO: Summarize this round in three to four sentences with honest denominators: Cycle 02 ran 6 approved attempts isolating two coupled screening uncertainties, 4 of 6 improved the primary score from `18.6` down to `2.41` (`1.4e4` at Attempt 001), and passing gates rose from 4 of 8 to 6 of 8 after screened ladder response closed isotope transfer and response $chi^2_"red"$. Two localized gaps remain on unseen high-$l$ states (`2.28e-5` vs `1e-5`) and coupled-series $chi^2_"red"$ (`3.62` vs `1.50`), with 0 authorized attempts remaining at this soft gate.
   ],
 )
 
@@ -893,4 +893,4 @@ TODO: State remaining authorized attempts (`0` remaining at a soft gate), whethe
 )
 
 #v(3pt)
-*Recommendation and path to holdout adjudication.* Authorize 4 attempts prioritizing Direction 1 first, then Direction 2 on the resulting best branch. Confirm promotion of `Candidate #8` (spectral Casida multipole response) to `## Selected` in `research/INSIGHTS.md`. Keep the `0 / 1` sealed holdout unspent until all 8 dev gates pass simultaneously.
+*Recommendation and path to holdout adjudication.* Requesting 4 trials for approval, balancing ~3 min runs against closing both remaining dev gates: 2 testing Direction 1 and its mode-cutoff uncertainty, and 2 testing Direction 2 and its closed-channel audit. Confirm promotion of `Candidate #8` (spectral Casida multipole response) to `## Selected` in `research/INSIGHTS.md`. Keep the `0 / 1` sealed holdout unspent until all 8 dev gates pass simultaneously.

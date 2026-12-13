@@ -12,8 +12,9 @@ Every attempt, no exceptions:
      builds on (`none` for drafts). Lineage is how later batches know which
      branch a result belongs to;
    - **hypothesis** — the idea being tried, naming which `## Selected`
-     insight(s) from `research/INSIGHTS.md` it draws on; for `improve`, the
-     single atomic change being made;
+     insight(s) from `research/INSIGHTS.md` or other source it draws on; for
+     `improve`, the single atomic change and the new insight or uncertainty it
+     tests, never a seed, size, or parameter tweak;
    - **mechanism** — for `draft`: the bottleneck removed and the
      effect-size ceiling against the gap to the GOAL.md bar (copied from
      the batch plan); for `improve`/`debug`: inherited from the parent;
