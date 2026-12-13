@@ -1,6 +1,8 @@
-# ![sci-brain](assets/logo.svg) sci-brain
+<p align="left">
+  <img src="assets/logo.svg" alt="sci-brain" height="60">
+</p>
 
-Research skills for [Claude Code](https://claude.ai/claude-code), [Codex](https://github.com/openai/codex), [OpenCode](https://github.com/opencode-ai/opencode), and [pi](https://github.com/earendil-works/pi). Give it a research topic — it surveys the literature into a citable knowledge base on your disk, brainstorms ideas with you, and writes the paper.
+Research skills for [Claude Code](https://claude.ai/claude-code), [Google Antigravity (`agy`)](https://antigravity.google), [Codex](https://github.com/openai/codex), [OpenCode](https://github.com/opencode-ai/opencode), and [pi](https://github.com/earendil-works/pi). Survey a topic into a verified local knowledge base, brainstorm directions with specialist advisor personas, run validator-scored autoresearch loops, and draft Typst or LaTeX proposals, manuscripts, reviews, and talks.
 
 ## Install
 
@@ -10,23 +12,30 @@ Research skills for [Claude Code](https://claude.ai/claude-code), [Codex](https:
 /plugin marketplace add QuantumBFS/sci-brain
 ```
 
-**Codex / OpenCode:** clone this repo and symlink its skill directories into your agent's discovery path — see [`.codex/INSTALL.md`](.codex/INSTALL.md) or [`.opencode/INSTALL.md`](.opencode/INSTALL.md). Or simply tell your agent:
+**Antigravity (`agy` CLI, IDE, and App):** install as a native plugin or symlink live skills — see [`.agy/INSTALL.md`](.agy/INSTALL.md):
+
+```bash
+git clone https://github.com/QuantumBFS/sci-brain.git ~/.gemini/sci-brain
+agy plugin install ~/.gemini/sci-brain
+```
+
+**pi:** install the npm package (or symlink via [`.pi/INSTALL.md`](.pi/INSTALL.md)):
+
+```bash
+pi install npm:sci-brain
+```
+
+**Codex / OpenCode:** clone this repo and symlink each skill directory into your agent's discovery path (`~/.agents/skills/` is shared across `agy`, Codex, and pi) — see [`.codex/INSTALL.md`](.codex/INSTALL.md) or [`.opencode/INSTALL.md`](.opencode/INSTALL.md). Or ask your agent directly:
 
 ```
 Install the plugin/skills from https://github.com/QuantumBFS/sci-brain
 ```
 
-**pi:** install the npm package:
-
-```
-pi install npm:sci-brain
-```
-
-or clone the repo and symlink its skill directories into `~/.agents/skills/` (pi's global skill path, shared with Codex) — see [`.pi/INSTALL.md`](.pi/INSTALL.md).
+> **Optional toolchain** for full-text PDF extraction and Typst PDF compilation: `python3 -m pip install --user pymupdf4llm` and [`typst`](https://typst.app) (`>= 0.14`).
 
 ## Skills
 
-Two kinds, told apart by the first words of each skill's description. **User trigger** skills are the needs you type (`/survey`, `/write-paper`). **Agentic trigger** skills (`how-to-*`) are procedures the agent reaches for while serving one of those needs; you can still invoke them directly. Each table row is the skill's frontmatter description (test-enforced).
+Two kinds, told apart by the first words of each skill's description. **User trigger** skills are the goals you invoke directly (`/survey`, `/brainstorm-ideas`, `/autoresearch`, `/write-paper`). **Agentic trigger** skills (`how-to-*`) are modular procedures the agent loads on demand while serving one of those goals; you can also call them directly. Each table row mirrors the skill's frontmatter description (test-enforced).
 
 ### User trigger — invoke by need
 
@@ -42,19 +51,6 @@ Two kinds, told apart by the first words of each skill's description. **User tri
 | [`dump-chat-history`](skills/dump-chat-history/) | exporting original conversations from selected harnesses and dates as a faithful transcript or a topic-titled Typst and PDF field note. |
 | [`create-advisor`](skills/create-advisor/) | creating or updating a named advisor profile from a researcher's conversation history. |
 
-Export conversation history with `/dump-chat-history`: choose one or more harnesses and a start date, then get original text with source provenance. A requested PDF uses a topic title and the bundled Typst field-note template. Research classification is a separate `/how-to-analyze-dialog` step; `/create-advisor` chains the two when needed.
-
-A typical path: `/survey` a field → `/brainstorm-ideas` with an optional [advisor](advisors/) → `/autoresearch` to run validator-scored attempts → `/write-paper` and `/write-slides`.
-
-Autoresearch supports an optional [cycle completion hook](skills/autoresearch/references/cycle-end-hook.md)
-to play a generated chime or run a notification command after each cycle.
-Set `cycle_end_hook: sound` in `research/STATE.md` to use an installed system player;
-notifications are disabled by default.
-
-Slide templates are maintained in [GiggleLiu/sci-brain-slides](https://github.com/GiggleLiu/sci-brain-slides). The `write-slides` skill uses the published Typst package `@preview/sci-brain-slides:0.1.0`; no template checkout is needed.
-
-> **One-time setup** for PDF rendering: `python3 -m pip install --user pymupdf4llm`.
-
 ### Agentic trigger — `how-to-*`, invoked automatically
 
 | Skill | Use when |
@@ -67,30 +63,43 @@ Slide templates are maintained in [GiggleLiu/sci-brain-slides](https://github.co
 | [`how-to-flow`](skills/how-to-flow/) | one hard, testable goal resists a direct solution and needs an autonomous decide–simulate–learn–backjump search. |
 | [`how-to-analyze-dialog`](skills/how-to-analyze-dialog/) | classifying exported research conversations by topic and analyzing their prompting patterns across six academic dimensions. |
 
+## Workflow and Typst Outputs
+
+A typical research arc runs `/survey` to map prior art → `/brainstorm-ideas` with an optional [advisor subagent](advisors/) → `/how-to-write-ideas-report` for a two-column quantitative proposal → `/autoresearch` to execute validator-scored attempt loops → `/write-paper`, `/review-paper`, and `/write-slides`.
+
+- **Typst starters and vector plots.** Reports compile directly to clean vector PDFs without HTML clutter:
+  - [`skills/survey/template.typ`](skills/survey/template.typ) — single-column technical review with repeating-header comparison and open-problem tables.
+  - [`skills/how-to-write-ideas-report/template.typ`](skills/how-to-write-ideas-report/template.typ) — two-column research proposal with `PAPER` / `MODEL` / `ESTIMATE` provenance tags, CeTZ working-window figure, and `Go` / `Hope` / `Pivot` minimum viable experiment, paired with compiled CeTZ and `cetz-plot` recipes in [`typst-samples.typ`](skills/how-to-write-ideas-report/references/typst-samples.typ).
+  - [`skills/autoresearch/template.typ`](skills/autoresearch/template.typ) — living campaign status report (`docs/status_report.typ` → `docs/status_report.pdf`) with `cetz-plot` score trajectories and gate ratios, cumulative root-cause lessons and dead-end blacklist, and latest-cycle badges (`NEW`, `UPDATED`, `NEW PASS`), while Markdown stays strictly single-run in `.worktrees/attempt-NNN/LOG.md`.
+  - [`skills/dump-chat-history/assets/report.typ`](skills/dump-chat-history/assets/report.typ) — verbatim transcript and topic-titled Typst field note across Claude Code, `agy`, Codex, pi, OpenCode, and other harnesses (research classification stays a separate `/how-to-analyze-dialog` step; `/create-advisor` chains both).
+  - **Slides** — `write-slides` initializes from `@preview/sci-brain-slides:0.1.0` ([GiggleLiu/sci-brain-slides](https://github.com/GiggleLiu/sci-brain-slides)) with no local template checkout needed.
+- **Cycle notifications.** Autoresearch supports an optional [cycle completion hook](skills/autoresearch/references/cycle-end-hook.md) (`cycle_end_hook: sound` or a custom command in `research/STATE.md`, disabled by default).
+
 ## Where Things Are Saved
 
-Everything lands in one folder inside your project:
-
 ```
-<project>/.knowledge/
-  references.bib      verified BibTeX — point your LaTeX/Typst bibliography here
-  INDEX.md            auto-generated table of contents
-  NOTES.md            curated sub-themes, open problems, bottlenecks
-  <id>_<slug>.md      full-text papers rendered to markdown
-  .raw/               original PDFs, metadata, and optional sources (gitignored)
-  .figures/           extracted figures (gitignored)
+<project>/
+  .knowledge/
+    references.bib      verified BibTeX — canonical citation source
+    INDEX.md            auto-generated table of contents
+    NOTES.md            curated sub-themes, open problems, bottlenecks
+    <id>_<slug>.md      full-text papers rendered to Markdown
+    .raw/               original PDFs, metadata, and optional sources (gitignored)
+    .figures/           extracted figures (gitignored)
+  articles/             survey reviews, two-column proposals, manuscripts, and reviews
+  docs/
+    discussion/         timestamped brainstorm logs and user-profile.md
+    status_report.typ   living autoresearch campaign report (+ status_report.pdf)
+    chat-history/       verbatim conversation exports (+ docs/dialog/analysis/ when classified)
+  research/             autoresearch STATE.md, INSIGHTS.md, CATALOG.md, and sealed validator
+  .worktrees/           isolated attempt-NNN/ worktrees with single-run LOG.md and report.json
 ```
 
-- **Project knowledge base** — `<project>/.knowledge/` (layout above). Populated by `/survey`, `/how-to-download-ref`, `/know-me-better`.
-- **Advisor knowledge bases** — `advisors/<slug>/.knowledge/` — each advisor's private literature cache, same layout.
-- **History exports** — `docs/chat-history/<date>-<topic>/` — original text, provenance, and optional Typst/PDF; research analysis goes to `docs/dialog/analysis/<run-slug>/`.
-- **Conversation logs** — `docs/discussion/` — timestamped per session; the next session picks up where you left off.
-- **Ideas reports and manuscripts** — `articles/` in your current directory, with a matching `.bib` file.
-- **Autoresearch status report** — `docs/status_report.typ` and `docs/status_report.pdf` (cumulative living report updated each cycle; single-run logs stay in `.worktrees/attempt-NNN/LOG.md`).
+- **Advisor library** — `advisors/<slug>/profile.md` plus each advisor's private `advisors/<slug>/.knowledge/` literature cache in the plugin checkout.
 
 ## Want to Become an Advisor?
 
-If you've used Claude Code or Codex for research conversations and want your thinking style captured as a reusable advisor profile, just tell your agent:
+If you use Claude Code, Antigravity (`agy`), Codex, or another supported harness for research conversations and want your thinking style captured as a reusable advisor profile, tell your agent:
 
 ```
 clone https://github.com/QuantumBFS/sci-brain,
@@ -99,7 +108,7 @@ then submit a pr,
 include all relevant chat history, interview output and the generated profile.
 ```
 
-The whole process is interactive — you review everything before it's published, and you decide whether to include the raw conversation data (for research purposes) in the PR.
+The process is interactive: you confirm every logic jump one by one, review `advisors/<slug>/profile.md` (which never embeds verbatim private transcripts), and decide separately whether to publish any raw dialog data.
 
 ## Upgrading
 
@@ -119,7 +128,7 @@ The whole process is interactive — you review everything before it's published
 | `/survey` (KB-building step) | `/how-to-build-kb`, invoked by `/survey` |
 | `/brainstorm-ideas` (report mode) | `/how-to-write-ideas-report`, invoked by `/brainstorm-ideas` |
 
-> ⚠️ **Breaking change in v0.3.** Knowledge bases moved from per-topic registries (`~/.claude/survey/<topic>/` with `summary.md` + `references.bib`) to one `<project>/.knowledge/` per project, with `references.bib` living *inside* the KB. The `fetch-papers` skill was folded into `download-ref --from-bib`. See [`docs/kb-migration.md`](./docs/kb-migration.md) for `mv` commands.
+> ⚠️ **Breaking change in v0.3.** Knowledge bases moved from per-topic registries (`~/.claude/survey/<topic>/` with `summary.md` + `references.bib`) to one `<project>/.knowledge/` per project, with `references.bib` living *inside* the KB. The `fetch-papers` skill was folded into `/how-to-download-ref --from-bib`. See [`docs/kb-migration.md`](./docs/kb-migration.md) for `mv` commands.
 
 Four internal stages became modes of their goal-level skill in v0.3:
 

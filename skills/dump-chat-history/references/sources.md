@@ -45,6 +45,24 @@ placeholder. Keep the full pasted text if recoverable; record unavailable media
 without inventing its content. Child-agent logs and task notifications are not
 human prompts. Include child-agent transcripts only when selected explicitly.
 
+## Antigravity (`agy`)
+
+Antigravity (`agy` CLI, Antigravity IDE, and Antigravity 2.0) stores conversation
+logs under `<appDataDir>/brain/<conversation-id>/.system_generated/logs/` (for the
+CLI, normally `~/.gemini/antigravity-cli/brain/<conversation-id>/.system_generated/logs/`).
+Use `agy conversations list --limit 0` for read-only discovery when `agy` is
+installed; never run `agy conversations clean` or `compact` during an export.
+
+Start with `transcript.jsonl` (compact). Whenever a record carries
+`truncated_fields`, read the matching line in `transcript_full.jsonl` so long
+user prompts and assistant responses remain verbatim. Extract genuine human
+submissions (`<USER_REQUEST>` payloads and structured `ask_question` replies),
+excluding `<SYSTEM_MESSAGE>` background-task notifications, `<CONTEXT_SUMMARY>`
+checkpoints, and `invoke_subagent` child runs unless child transcripts were
+explicitly requested.
+
+Primary reference: [Antigravity CLI reference](https://antigravity.google/docs/cli/reference).
+
 ## pi agent
 
 Pi records JSONL sessions under `~/.pi/agent/sessions/`, grouped by working

@@ -17,7 +17,7 @@ directory at the user's project. Locate downstream skills by public name.
 
 ## 1. Select harnesses and date window first (human gate)
 
-Before reading any conversation store, settle **which harness(es)** and **from when** (honoring choices already supplied by the user or a calling skill). Present the full menu rather than only locally detected clients: Codex, Claude Code, pi agent, OpenCode, DeepSeek, Kimi Code, Gemini CLI, GitHub Copilot CLI, Cursor, Windsurf, Aider, Cline / Roo Code, another named harness (free text, never "etc"), or supplied JSON/JSONL/Markdown exports.
+Before reading any conversation store, settle **which harness(es)** and **from when** (honoring choices already supplied by the user or a calling skill). Present the full menu rather than only locally detected clients: Codex, Claude Code, Antigravity (`agy`), pi agent, OpenCode, DeepSeek, Kimi Code, Gemini CLI, GitHub Copilot CLI, Cursor, Windsurf, Aider, Cline / Roo Code, another named harness (free text, never "etc"), or supplied JSON/JSONL/Markdown exports.
 
 Ask for a start date or relative window (`since 1 September`, `past week`, or `all available history`) and resolve exact `[start, end)` bounds in the user's timezone (defaulting `end` to now and date-only starts to local midnight; ask if timezone is unknown). Resolve project/topic scope from context or ask once. Default output is JSON + Markdown transcript; render Typst/PDF when requested (prompting field note shows human turns by default while keeping assistant turns in JSON; full-dialog view shows both).
 

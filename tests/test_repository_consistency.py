@@ -81,13 +81,17 @@ def test_agent_entrypoint_routes_to_canonical_guide():
 
 
 def test_install_guides_discover_individual_skill_folders():
-    for path in (ROOT / ".codex" / "INSTALL.md",
+    for path in (ROOT / ".agy" / "INSTALL.md",
+                 ROOT / ".codex" / "INSTALL.md",
                  ROOT / ".opencode" / "INSTALL.md",
                  ROOT / ".pi" / "INSTALL.md"):
         text = path.read_text()
         assert 'skill_dir in "$SCI_BRAIN_DIR"/skills/*' in text
         assert '[ -f "$skill_dir/SKILL.md" ]' in text
         assert "skills/sci-brain" not in text
+    agy_install = (ROOT / ".agy" / "INSTALL.md").read_text()
+    assert "agy plugin install" in agy_install
+    assert "find -L ~/.gemini/config/skills" in agy_install
     # The Codex verify step lists SKILL.md through symlinked skill folders, so
     # `find` must follow links or it prints nothing after a successful install.
     codex = (ROOT / ".codex" / "INSTALL.md").read_text()
@@ -145,6 +149,7 @@ def test_report_templates_name_the_canonical_bibliography():
 def test_release_manifests_share_one_version_and_tag_gate_checks_it():
     package = json.loads((ROOT / "package.json").read_text())
     plugin = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())
+    agy_plugin = json.loads((ROOT / ".antigravity-plugin" / "plugin.json").read_text())
     marketplace = json.loads(
         (ROOT / ".claude-plugin" / "marketplace.json").read_text()
     )
@@ -152,7 +157,8 @@ def test_release_manifests_share_one_version_and_tag_gate_checks_it():
         item["version"] for item in marketplace["plugins"]
         if item["name"] == "sci-brain"
     )
-    assert package["version"] == plugin["version"] == marketplace_version
+    assert package["version"] == plugin["version"] == agy_plugin["version"] == marketplace_version
+    assert agy_plugin["logo"] == "assets/icon.svg"
 
     publish = (ROOT / ".github" / "workflows" / "publish.yml").read_text()
     assert "GITHUB_REF_NAME" in publish
@@ -168,28 +174,29 @@ def test_ci_whitespace_check_compares_committed_range():
 def test_logo_svg_is_valid_linked_in_readme_and_packaged():
     import xml.etree.ElementTree as ET
 
-    logo = ROOT / "assets" / "logo.svg"
-    assert logo.is_file(), "missing assets/logo.svg"
-    raw_svg = logo.read_text()
-    assert "stroke:" not in raw_svg.lower(), "logo must not use CSS strokes"
-    root = ET.fromstring(raw_svg)
-    assert root.tag.endswith("svg")
-    assert root.attrib.get("viewBox"), "logo.svg must define a viewBox"
-    paths = 0
-    for elem in root.iter():
-        assert not elem.tag.endswith(("script", "image", "line", "circle", "ellipse", "polyline", "polygon", "use")), (
-            f"disallowed line/dot/external tag {elem.tag}"
-        )
-        for attr in elem.attrib:
-            assert not attr.lower().startswith("on"), f"disallowed event attribute {attr}"
-            assert not attr.lower().endswith("href"), f"disallowed external reference {attr}"
-        assert elem.attrib.get("stroke", "none") == "none", "logo must use pure bulk fills without strokes"
-        if elem.tag.endswith("path"):
-            assert elem.attrib.get("fill") not in (None, "none")
-            d_attr = elem.attrib.get("d", "").strip()
-            assert d_attr.endswith(("Z", "z")), "every bulk logo path must be closed"
-            paths += 1
-    assert paths >= 1
+    for svg_name in ("logo.svg", "icon.svg"):
+        logo = ROOT / "assets" / svg_name
+        assert logo.is_file(), f"missing assets/{svg_name}"
+        raw_svg = logo.read_text()
+        assert "stroke:" not in raw_svg.lower(), "logo must not use CSS strokes"
+        root = ET.fromstring(raw_svg)
+        assert root.tag.endswith("svg")
+        assert root.attrib.get("viewBox"), f"{svg_name} must define a viewBox"
+        paths = 0
+        for elem in root.iter():
+            assert not elem.tag.endswith(("script", "image", "line", "circle", "ellipse", "polyline", "polygon", "use")), (
+                f"disallowed line/dot/external tag {elem.tag}"
+            )
+            for attr in elem.attrib:
+                assert not attr.lower().startswith("on"), f"disallowed event attribute {attr}"
+                assert not attr.lower().endswith("href"), f"disallowed external reference {attr}"
+            assert elem.attrib.get("stroke", "none") == "none", "logo must use pure bulk fills without strokes"
+            if elem.tag.endswith("path"):
+                assert elem.attrib.get("fill") not in (None, "none")
+                d_attr = elem.attrib.get("d", "").strip()
+                assert d_attr.endswith(("Z", "z")), "every bulk logo path must be closed"
+                paths += 1
+        assert paths >= 4
 
     readme = (ROOT / "README.md").read_text()
     assert "assets/logo.svg" in readme

@@ -1,7 +1,7 @@
 {
   "name": "sci-brain",
   "version": "0.5.0",
-  "description": "Scientific research brainstorming skills: survey literature, download references, write papers, review figures, and brainstorm ideas. Skills for Claude Code, Codex, OpenCode, and pi.",
+  "description": "Scientific research brainstorming skills: survey literature, download references, write papers, review figures, and brainstorm ideas. Skills for Claude Code, Antigravity (agy), Codex, OpenCode, and pi.",
   "keywords": [
     "pi-package",
     "skills",
@@ -10,7 +10,10 @@
     "literature-review",
     "brainstorming",
     "claude-code",
-    "codex"
+    "antigravity",
+    "agy",
+    "codex",
+    "opencode"
   ],
   "license": "MIT",
   "author": {

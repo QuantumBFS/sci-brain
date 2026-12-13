@@ -1,10 +1,10 @@
 # Repository Guide
 
-This is the canonical project guide for agents working in this repository. Claude Code reads it directly; `AGENTS.md` routes Codex, OpenCode, and pi here so the project description stays in one place.
+This is the canonical project guide for agents working in this repository. Claude Code reads it directly; `AGENTS.md` routes Antigravity (`agy`), Codex, OpenCode, and pi here so the project description stays in one place.
 
 ## Project Overview
 
-sci-brain is a skill-based plugin for AI coding assistants (Claude Code, Codex, OpenCode, pi) that provides structured literature, ideation, writing, review, and autonomous-research workflows. It is not a traditional application — its main product is the set of `SKILL.md` interaction protocols and their supporting scripts and references.
+sci-brain is a skill-based plugin for AI coding assistants (Claude Code, Antigravity / `agy`, Codex, OpenCode, pi) that provides structured literature, ideation, writing, review, and autonomous-research workflows. It is not a traditional application — its main product is the set of `SKILL.md` interaction protocols and their supporting scripts and references.
 
 ## Working on skills
 
@@ -84,6 +84,7 @@ that migration guide.
 ## Installation
 
 - **Claude Code:** `/plugin marketplace add QuantumBFS/sci-brain`
+- **Antigravity (`agy`):** Clone → `agy plugin install ~/.gemini/sci-brain`, or symlink skills into `~/.gemini/config/skills/` or `~/.agents/skills/` (see `.agy/INSTALL.md`)
 - **Codex:** Clone → symlink each skill directory into `~/.agents/skills/` (see `.codex/INSTALL.md`)
 - **OpenCode:** Clone → symlink each skill directory into `~/.config/opencode/skills/` (see `.opencode/INSTALL.md`)
 - **pi:** `pi install npm:sci-brain`, or clone → symlink each skill directory into `~/.agents/skills/` (see `.pi/INSTALL.md`)
@@ -91,6 +92,7 @@ that migration guide.
 ## Key Files
 
 - `.claude-plugin/plugin.json` / `.claude-plugin/marketplace.json` — Plugin metadata for Claude Code marketplace
+- `.antigravity-plugin/plugin.json` — Native plugin manifest for Google Antigravity (`agy` CLI, IDE, and App)
 - `package.json` — npm/pi package metadata; matching `v<version>` release tags publish through `.github/workflows/publish.yml` after all three manifest versions are validated as synchronized
 - `AGENTS.md` / `CLAUDE.md` — Agent entry point and canonical repository guide
 - `skills/*/SKILL.md` — Skill entry points; supporting scripts and references live beside them

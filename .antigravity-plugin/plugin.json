@@ -1,0 +1,14 @@
+{
+  "name": "sci-brain",
+  "description": "Scientific research brainstorming partner: survey the literature, find good problems, and shape concrete research ideas together",
+  "version": "0.5.0",
+  "logo": "assets/icon.svg",
+  "author": {
+    "name": "Jin-Guo Liu",
+    "url": "https://github.com/GiggleLiu"
+  },
+  "homepage": "https://github.com/QuantumBFS/sci-brain",
+  "repository": "https://github.com/QuantumBFS/sci-brain",
+  "license": "MIT",
+  "keywords": ["science", "research", "ideation", "literature-review", "skills", "antigravity"]
+}
