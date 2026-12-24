@@ -262,6 +262,9 @@ def test_paper_reviewer_defaults_to_minimalist_readonly_with_opt_in_deep_edit():
     assert "read-only" in low
     assert "single-pass" in low
     assert "how-to-review-figure" not in text
+    assert "[template.typ](template.typ)" in text
+    assert (SKILLS / "review-paper" / "template.typ").is_file()
+    assert "0" in text and "5" in text and "score" in low
     assert "[references/deep-edit.md](references/deep-edit.md)" in text
 
 

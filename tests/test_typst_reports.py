@@ -381,3 +381,77 @@ def test_autoresearch_invalid_inputs_fail_with_named_diagnostic(tmp_path, call, 
     compiled = _run_typst_or_skip_missing_preview_pkg(source, tmp_path / "bad.pdf")
     assert compiled.returncode != 0
     assert message in compiled.stderr
+
+
+def test_review_paper_template_renders_single_page_and_paginates_audit_table(tmp_path):
+    template = ROOT / "skills/review-paper/template.typ"
+    assert template.is_file(), "missing skills/review-paper/template.typ"
+    source = tmp_path / "review.typ"
+    shutil.copy(template, source)
+
+    default_text = compile_pdf(source, tmp_path / "review.pdf")
+    pages = [p for p in default_text.split("\f") if p.strip()]
+    assert len(pages) == 1, f"expected 1-page review report, got {len(pages)} pages"
+    for marker in (
+        "Overall quality",
+        "Value and framing",
+        "Correctness and reproducibility",
+        "Evidence strength",
+        "Writing and AI signatures",
+        "/ 5",
+        "VERIFIED",
+        "ISSUE",
+        "DECISION",
+        "Page 1 / 1",
+    ):
+        assert marker in default_text, f"missing {marker!r} in review-paper template"
+
+    with source.open("a") as stream:
+        stream.write('''
+#pagebreak()
+#audit_table(range(75).map(i => (
+  [Check-#i],
+  [Location-anchored verification note-#i checking citation and equation consistency.],
+  if calc.rem(i, 4) == 0 { state_pill("FIXED") } else if calc.rem(i, 4) == 1 { state_pill("COMMENT") } else if calc.rem(i, 4) == 2 { state_pill("ISSUE") } else { state_pill("VERIFIED") },
+)))
+''')
+    extracted = compile_pdf(source, tmp_path / "paginated.pdf")
+    audit_pages = [page for page in extracted.split("\f") if "Check-" in page]
+    assert len(audit_pages) >= 2
+    for page in audit_pages:
+        for header in ("Check area", "Finding or action", "State"):
+            assert header in page
+    assert re.findall(r"Check-(\d+)", extracted) == [str(i) for i in range(75)]
+    assert "FIXED" in extracted and "COMMENT" in extracted
+
+
+@pytest.mark.parametrize("call, message", [
+    (
+        "scored_section([Bad high score], 5.5, [Too high])",
+        "scored_section: score must lie in [0, 5]",
+    ),
+    (
+        "scored_section([Bad negative score], -0.5, [Too low])",
+        "scored_section: score must lie in [0, 5]",
+    ),
+    (
+        'state_pill("BROKEN")',
+        'state_pill: kind must be "VERIFIED", "ISSUE", "FIXED", "COMMENT", or "DECISION"',
+    ),
+    (
+        "audit_table((([Area], [Note], state_pill(\"VERIFIED\")),), columns: (1fr, 2fr), headers: ([H1], [H2], [H3]))",
+        "3 headers but 2 columns",
+    ),
+    (
+        "audit_table((([A1], [N1], state_pill(\"VERIFIED\")), ([A2], [N2])))",
+        "row 2 has 2 cells but the table has 3 columns",
+    ),
+])
+def test_review_paper_invalid_inputs_fail_with_named_diagnostic(tmp_path, call, message):
+    source = tmp_path / "review.typ"
+    shutil.copy(ROOT / "skills/review-paper/template.typ", source)
+    with source.open("a") as stream:
+        stream.write("\n#" + call + "\n")
+    compiled = _run_typst_or_skip_missing_preview_pkg(source, tmp_path / "bad.pdf")
+    assert compiled.returncode != 0
+    assert message in compiled.stderr
