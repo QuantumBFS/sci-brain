@@ -14,6 +14,10 @@ def _read(skill: str) -> str:
     return (SKILLS / skill / "SKILL.md").read_text()
 
 
+def _read_ref(skill: str, rel: str) -> str:
+    return (SKILLS / skill / rel).read_text()
+
+
 # ---- how-to-download-ref ----
 
 def test_download_ref_targets_dot_knowledge():
@@ -244,33 +248,21 @@ def test_paper_reviewer_has_frontmatter():
     assert "description:" in text
 
 
-def test_paper_reviewer_uses_shared_writing_workflow():
-    text = _read("review-paper")
-    assert "skills/how-to-write-ideas-report/references/writing-workflow.md" in text
-
-
 def test_paper_reviewer_mentions_verification_chain():
-    # Guideline #8: never invent BibTeX; use the lookup chain.
+    # Never invent BibTeX; use verify_bib.py and the lookup chain.
     text = _read("review-paper")
+    assert "verify_bib.py" in text
     assert "CrossRef" in text
     assert "Semantic Scholar" in text
 
 
-def test_paper_reviewer_verifies_every_bib_entry_with_helper():
+def test_paper_reviewer_defaults_to_minimalist_readonly_with_opt_in_deep_edit():
     text = _read("review-paper")
-    assert "verify_bib.py" in text
-    assert "every bibliography entry" in text.lower()
-    for field in ("title", "authors", "year", "venue", "volume", "pages", "DOI"):
-        assert field in text
-
-
-def test_paper_reviewer_is_comment_first_then_apply():
-    # Operating principle: non-destructive, approve before edit, exact match + rollback.
-    text = _read("review-paper").lower()
-    assert "comment" in text
-    assert "approve" in text or "approval" in text
-    assert "matches uniquely" in text
-    assert "revert" in text
+    low = text.lower()
+    assert "read-only" in low
+    assert "single-pass" in low
+    assert "how-to-review-figure" not in text
+    assert "[references/deep-edit.md](references/deep-edit.md)" in text
 
 
 def test_download_ref_default_render_upgrades_abstract_only_entries(tmp_path):
@@ -314,47 +306,29 @@ def test_download_ref_default_render_upgrades_abstract_only_entries(tmp_path):
     assert "Full LaTeX body sentinel" in upgraded
 
 
-def test_paper_reviewer_covers_the_eight_checks():
-    text = _read("review-paper").lower()
-    # #1 sentence length / one concept
-    assert "one concept" in text or "sentence length" in text
-    # #2 define before use
-    assert "before use" in text or "forward reference" in text or "forward-reference" in text
-    # #3 paragraph purpose / one job
-    assert "paragraph" in text
-    # #4 DRY / anti-repetition (new)
-    assert "dry" in text or "repetition" in text or "repeated" in text
-    # #5 display math discipline
-    assert "display math" in text or "display equation" in text
-    # #6 read the whole paper first
-    assert "whole" in text
-    # #7 figure integration / orphan figures
-    assert "figure" in text and "orphan" in text
+def test_paper_reviewer_covers_four_minimalist_questions():
+    low = _read("review-paper").lower()
+    assert "real-world impact" in low
+    assert "understanding of nature" in low
+    assert "abstract" in low and "main figure" in low
+    assert "factual errors" in low and "citation issues" in low
+    assert "not introduced properly" in low and "defined before use" in low
+    assert "reproducible" in low
+    assert "data strong enough" in low
+    assert "writing" in low and "ai-use signatures" in low and "wording" in low and "figures" in low
 
 
 def test_paper_reviewer_repairs_refs_via_download_ref():
-    # Never invent BibTeX from memory; repair via how-to-download-ref.
+    # Never invent BibTeX from memory; verify/repair via how-to-download-ref.
     text = _read("review-paper")
     assert "how-to-download-ref" in text
-
-
-def test_paper_reviewer_has_compile_check():
-    text = _read("review-paper").lower()
-    assert "latexmk" in text or "pdflatex" in text
-    assert "typst compile" in text
 
 
 def test_write_and_review_share_the_style_guide():
     guide = "skills/how-to-technical-writing/SKILL.md"
     assert (ROOT / guide).exists()
     assert guide in _read("write-paper")
-    assert guide in _read("review-paper")
-
-
-def test_paper_reviewer_references_paper_writer_rules():
-    # Reuse write-paper's rule definitions rather than duplicating them.
-    text = _read("review-paper")
-    assert "write-paper" in text
+    assert guide in _read_ref("review-paper", "references/deep-edit.md")
 
 
 def test_paper_reviewer_does_not_collide_with_writer_description():
@@ -364,6 +338,32 @@ def test_paper_reviewer_does_not_collide_with_writer_description():
     front = text.split("---", 2)[1].lower()
     assert "review" in front
     assert "manuscript" in front or "paper" in front
+
+
+def test_paper_reviewer_deep_edit_preserves_coauthor_guardrails():
+    assert not (SKILLS / "review-paper" / "checklist.md").exists()
+    deep = _read_ref("review-paper", "references/deep-edit.md")
+    low = deep.lower()
+    assert "skills/how-to-technical-writing/SKILL.md" in deep
+    assert "write-paper" in deep
+    assert "skills/how-to-write-ideas-report/references/writing-workflow.md" in deep
+    assert "one concept" in low
+    assert "before use" in low
+    assert "paragraph" in low
+    assert "dry" in low or "repetition" in low
+    assert "display math" in low or "display equation" in low
+    assert "orphan" in low and "figure" in low
+    assert "latexdiff" in low
+    assert "matches uniquely" in low
+    assert "revert" in low
+    assert "latexmk" in low or "pdflatex" in low
+    assert "typst compile" in low
+
+
+def test_technical_writing_checklist_points_to_deep_edit_reference():
+    checklist = _read_ref("how-to-technical-writing", "checklist.md")
+    assert "skills/review-paper/references/deep-edit.md" in checklist
+    assert "skills/review-paper/checklist.md" not in checklist
 
 
 # ---- folded public entry points ----
